@@ -1,0 +1,93 @@
+Great thinking! Claude Code with Playwright MCP is perfect for this. Here's a full handoff prompt:
+
+FULL HANDOFF PROMPT FOR CLAUDE CODE:
+
+You are taking over a project from scratch. Here is all the context you need.
+The Goal
+Build an n8n workflow that allows a user to type a natural language query (in French or English) like "je cherche des appels d'offres en informatique à Tunis" and get back a formatted list of relevant results from the Tunisian public procurement portal.
+The Target Website
+https://www.marchespublics.gov.tn/fr/appels-doffres
+This is the official Tunisian government public tenders portal (HAICOP). It is publicly accessible, no login required to search and view results.
+What We Already Know
+The search works via URL parameters (no XHR/API calls — it's a full page reload). Here are the known parameters:
+keywords=informatique
+procuringEntityID=ORG-89519        → Acheteur public (buyer org ID)
+budgetSourceIds[]=07               → Mode de financement
+ProcurementMethod=16               → Procédure de passation
+reservedSME=1                      → Petite entreprise (SME only, 1=yes)
+publicPurchaserArea=24             → Région d'exécution
+tender_period_end_date_from=       → Date limite du
+tender_period_end_date_to=         → Date limite au
+publication_date_from=             → Date de publication du
+publication_date_to=               → Date de publication au
+Example full URL:
+https://www.marchespublics.gov.tn/fr/appels-doffres?keywords=informatique&procuringEntityID=ORG-89519&budgetSourceIds%5B%5D=07&ProcurementMethod=16&reservedSME=1&publicPurchaserArea=24&tender_period_end_date_from=&tender_period_end_date_to=&publication_date_from=&publication_date_to=
+The filter dropdowns use coded IDs (e.g. région 24, procédure 16). We do NOT yet have the full mapping of these codes.
+Phase 1 — Audit & Map the Website
+Use Playwright MCP to:
+
+Visit https://www.marchespublics.gov.tn/fr/appels-doffres
+Extract all dropdown options for every filter field and build a complete mapping:
+
+procuringEntityID → list of all org names + their IDs
+budgetSourceIds[] → list of all financing modes + their codes
+ProcurementMethod → list of all procurement procedures + their codes
+publicPurchaserArea → list of all regions + their codes
+
+
+Save this mapping as a JSON file (e.g. filters_mapping.json)
+
+Phase 2 — Build the Search + Scraper
+Using HTTP Request (no paid tools, keep it free):
+
+Accept a natural language query as input
+Use Claude (via Anthropic API) to parse the query and extract:
+
+keywords
+région (map to code using filters_mapping.json)
+procédure de passation (map to code)
+mode de financement (map to code)
+acheteur public if mentioned (map to org ID)
+SME filter if mentioned
+date ranges if mentioned
+
+
+Build the search URL with the correct parameters
+Make an HTTP GET request to that URL
+Parse the HTML response to extract the results table with these columns:
+
+Numéro AO
+Acheteur public
+Objet
+Date limite
+Date de publication
+PME (yes/no)
+
+
+Return the results as structured JSON
+
+Phase 3 — n8n Workflow
+Build a complete n8n workflow (export as JSON) that:
+
+Starts with a Chat trigger (user types natural language query)
+Calls Claude to parse intent → build search params
+Makes HTTP request to marchespublics.gov.tn
+Parses HTML table
+Returns formatted results to the user
+
+Technical Constraints
+
+Free only — no paid scraping APIs, no SerpAPI, no external scraping services
+HTTP requests should use standard GET with no special headers needed (the site is public)
+HTML parsing can be done with a Code node in n8n (cheerio or regex)
+The __ncforminfo token in the URL can be ignored — it appears to be a CSRF token tied to a session but search still works without it when hitting the URL directly
+n8n version: assume latest self-hosted
+
+Deliverables
+
+filters_mapping.json — full mapping of all dropdown codes
+search_parser_prompt.txt — the Claude system prompt used to parse natural language → search params
+workflow.json — the complete n8n workflow ready to import
+A short README.md explaining how to set it up
+
+Start with Phase 1 — audit the website and extract all filter mappings. Then proceed sequentially.

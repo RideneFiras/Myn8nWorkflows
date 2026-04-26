@@ -1,0 +1,145 @@
+{
+  "name": "Appels d'Offres Tunis Search",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "c1a2b3d4-0001-0001-0001-000000000001",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [0, 300],
+      "webhookId": "ao-tunis-search"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "c1a2b3d4-0002-0002-0002-000000000002",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [260, 520]
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.chatInput }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "keywords",
+              "description": "Subject or domain keywords in French extracted from the query (e.g. informatique, travaux routiers, fournitures de bureau, nettoyage). Return empty string if none.",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "region_code",
+              "description": "Numeric code for the Tunisian region mentioned. Mapping: TUNIS=1, ARIANA=2, BEN AROUS=3, MANOUBA=4, SFAX=5, SOUSSE=6, MAHDIA=7, MONASTIR=8, SIDI BOUZID=9, KASSERINE=10, KAIROUAN=11, NABEUL=12, BIZERTE=13, ZAGOUANE=14, SILIANA=15, EL KEF=16, BEJA=17, JENDOUBA=18, GABES=19, MEDNINE=20, KEBILI=21, TATAOUINE=22, TOZEUR=23, GAFSA=24. Return empty string if no region mentioned.",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "procurement_method_code",
+              "description": "Procurement procedure code if mentioned. Mapping: 16=appel d'offres ouvert, 17=appel d'offres restreint, 18=appel d'offres en deux étapes, 19=marché négocié, 218=appel d'offres avec concours. Return empty string if not specified.",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "sme_only",
+              "description": "Set to true ONLY if the user explicitly asks for tenders reserved for PME, petite entreprise, or SME (small businesses). Otherwise false.",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "deadline_from",
+              "description": "Start of deadline date range as YYYY-MM-DD. Return empty string if no start date mentioned.",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "deadline_to",
+              "description": "End of deadline date range as YYYY-MM-DD. Return empty string if no end date mentioned.",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1a2b3d4-0003-0003-0003-000000000003",
+      "name": "Extract Search Params",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1,
+      "position": [260, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst p = raw.output || raw;\n\n// DataTables server-side params — returns clean JSON, up to 100 results\nconst DT = [\n  'draw=1',\n  'columns%5B0%5D%5Bdata%5D=id&columns%5B0%5D%5Bname%5D=&columns%5B0%5D%5Bsearchable%5D=true&columns%5B0%5D%5Borderable%5D=true&columns%5B0%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B0%5D%5Bsearch%5D%5Bregex%5D=false',\n  'columns%5B1%5D%5Bdata%5D=organization.name_fr&columns%5B1%5D%5Bname%5D=organization.name_fr&columns%5B1%5D%5Bsearchable%5D=true&columns%5B1%5D%5Borderable%5D=true&columns%5B1%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B1%5D%5Bsearch%5D%5Bregex%5D=false',\n  'columns%5B2%5D%5Bdata%5D=title_fr&columns%5B2%5D%5Bname%5D=title_fr&columns%5B2%5D%5Bsearchable%5D=true&columns%5B2%5D%5Borderable%5D=true&columns%5B2%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B2%5D%5Bsearch%5D%5Bregex%5D=false',\n  'columns%5B3%5D%5Bdata%5D=tenderPeriod_endDate&columns%5B3%5D%5Bname%5D=&columns%5B3%5D%5Bsearchable%5D=true&columns%5B3%5D%5Borderable%5D=true&columns%5B3%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B3%5D%5Bsearch%5D%5Bregex%5D=false',\n  'columns%5B4%5D%5Bdata%5D=publication_date&columns%5B4%5D%5Bname%5D=&columns%5B4%5D%5Bsearchable%5D=true&columns%5B4%5D%5Borderable%5D=true&columns%5B4%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B4%5D%5Bsearch%5D%5Bregex%5D=false',\n  'columns%5B5%5D%5Bdata%5D=reservedSME&columns%5B5%5D%5Bname%5D=&columns%5B5%5D%5Bsearchable%5D=true&columns%5B5%5D%5Borderable%5D=true&columns%5B5%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B5%5D%5Bsearch%5D%5Bregex%5D=false',\n  'start=0',\n  'length=100',\n  'search%5Bvalue%5D=&search%5Bregex%5D=false'\n].join('&');\n\nconst parts = [];\nif (p.keywords) parts.push('keywords=' + encodeURIComponent(p.keywords));\nif (p.region_code) parts.push('publicPurchaserArea=' + encodeURIComponent(p.region_code));\nif (p.procurement_method_code) parts.push('ProcurementMethod=' + encodeURIComponent(p.procurement_method_code));\nif (p.sme_only === true) parts.push('reservedSME=1');\nif (p.deadline_from) parts.push('tender_period_end_date_from=' + encodeURIComponent(p.deadline_from));\nif (p.deadline_to) parts.push('tender_period_end_date_to=' + encodeURIComponent(p.deadline_to));\n\nconst url = 'https://www.marchespublics.gov.tn/fr/appels-doffres?' +\n  (parts.length ? parts.join('&') + '&' : '') + DT;\n\nreturn [{ json: { url } }];"
+      },
+      "id": "c1a2b3d4-0004-0004-0004-000000000004",
+      "name": "Build API URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-Requested-With", "value": "XMLHttpRequest" },
+            { "name": "Accept", "value": "application/json" }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "c1a2b3d4-0005-0005-0005-000000000005",
+      "name": "Fetch Tenders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [780, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $input.first().json;\nconst data = resp.data || [];\nconst total = resp.recordsFiltered || 0;\n\nif (data.length === 0) {\n  return [{ json: { output: \"Aucun résultat trouvé. Essayez des mots-clés différents ou élargissez vos filtres.\" } }];\n}\n\nlet md = `**${total} appel(s) d'offres trouvé(s)**`;\nif (total > 100) md += ` _(100 premiers affichés)_`;\nmd += '\\n\\n';\n\ndata.slice(0, 20).forEach((item, i) => {\n  const id = item.id || '';\n  const org = item.organization?.name_fr || '';\n  const title = item.title_fr || '';\n  const deadline = item.tenderPeriod_endDate ? item.tenderPeriod_endDate.split(' ')[0] : '';\n  const published = item.publication_date ? item.publication_date.split(' ')[0] : '';\n  const pme = item.plan?.reservedSME ? 'Oui' : 'Non';\n  const link = `https://www.marchespublics.gov.tn/fr/appels-doffres/${id}`;\n\n  md += `**${i + 1}. [${id}](${link})**\\n`;\n  md += `- **Acheteur** : ${org}\\n`;\n  md += `- **Objet** : ${title}\\n`;\n  md += `- **Date limite** : ${deadline}\\n`;\n  md += `- **Publié le** : ${published}\\n`;\n  md += `- **PME** : ${pme}\\n\\n`;\n});\n\nif (data.length > 20) md += `_... et ${data.length - 20} autres résultats._`;\n\nreturn [{ json: { output: md } }];"
+      },
+      "id": "c1a2b3d4-0006-0006-0006-000000000006",
+      "name": "Format Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1040, 300]
+    }
+  ],
+  "connections": {
+    "Chat Trigger": {
+      "main": [[{ "node": "Extract Search Params", "type": "main", "index": 0 }]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{ "node": "Extract Search Params", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Extract Search Params": {
+      "main": [[{ "node": "Build API URL", "type": "main", "index": 0 }]]
+    },
+    "Build API URL": {
+      "main": [[{ "node": "Fetch Tenders", "type": "main", "index": 0 }]]
+    },
+    "Fetch Tenders": {
+      "main": [[{ "node": "Format Results", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
