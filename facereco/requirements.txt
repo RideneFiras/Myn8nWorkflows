@@ -1,0 +1,12 @@
+face_recognition
+opencv-python
+numpy
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+requests
+openpyxl
+pandas
+Pillow
+Jinja2

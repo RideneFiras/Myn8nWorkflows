@@ -1,0 +1,14 @@
+.venv
+__pycache__
+*/__pycache__
+*.pyc
+.git
+.gitignore
+.env
+.env.example
+*.xlsx
+zouriga_base64.txt
+README.md
+Makefile
+.pytest_cache
+*.egg-info

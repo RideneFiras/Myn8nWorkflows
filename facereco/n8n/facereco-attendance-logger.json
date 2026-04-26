@@ -1,0 +1,187 @@
+{
+  "name": "Facereco Attendance Logger",
+  "nodes": [
+    {
+      "id": "b25fdecf-df43-41ec-a94b-cc46560d0c31",
+      "name": "Facereco Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [200, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "facereco-attendance",
+        "responseMode": "onReceived",
+        "options": { "responseCode": { "values": { "responseCode": 200 } } }
+      },
+      "webhookId": "9bbe1e9e-569f-43cf-b723-7efd3a536453"
+    },
+    {
+      "id": "c0d82f28-44f6-43df-b86f-b496a28374cc",
+      "name": "Matched?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [440, 300],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": { "caseSensitive": true, "typeValidation": "loose" },
+          "conditions": [
+            {
+              "id": "matched-check",
+              "leftValue": "={{ $json.body.matched }}",
+              "operator": { "type": "boolean", "operation": "true" },
+              "rightValue": ""
+            }
+          ]
+        },
+        "looseTypeValidation": true
+      }
+    },
+    {
+      "id": "98b6eeec-2719-4616-be76-34c997a0ad17",
+      "name": "Clock Out?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [700, 180],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": { "caseSensitive": true, "typeValidation": "loose" },
+          "conditions": [
+            {
+              "id": "action-check",
+              "leftValue": "={{ $json.body.action }}",
+              "operator": { "type": "string", "operation": "equals" },
+              "rightValue": "clock_out"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "42dafc43-718b-478a-afc8-ff0e38bbba30",
+      "name": "Find Open Attendance",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [960, 80],
+      "parameters": {
+        "resource": "custom",
+        "operation": "getAll",
+        "customResource": "hr.attendance",
+        "returnAll": false,
+        "limit": 1,
+        "filterRequest": {
+          "filter": [
+            {
+              "fieldName": "employee_id",
+              "operator": "equal",
+              "value": "={{ $('Facereco Webhook').item.json.body.employee_id }}"
+            },
+            {
+              "fieldName": "check_out",
+              "operator": "equal",
+              "value": "={{ false }}"
+            }
+          ]
+        },
+        "options": { "fieldsList": ["id", "check_in", "check_out", "employee_id"] }
+      },
+      "credentials": { "odooApi": { "name": "Odoo account" } }
+    },
+    {
+      "id": "9a334116-a3ef-4db8-acad-51fd8599c210",
+      "name": "Set Check Out",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [1220, 80],
+      "parameters": {
+        "resource": "custom",
+        "operation": "update",
+        "customResource": "hr.attendance",
+        "customResourceId": "={{ $json.id }}",
+        "fieldsToCreateOrUpdate": {
+          "fields": [
+            {
+              "fieldName": "check_out",
+              "fieldValue": "={{ $('Facereco Webhook').item.json.body.timestamp }}"
+            }
+          ]
+        }
+      },
+      "credentials": { "odooApi": { "name": "Odoo account" } }
+    },
+    {
+      "id": "2a5e3be5-6640-426c-88b6-6c90dac4ece6",
+      "name": "Clock In (hr.attendance)",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [960, 280],
+      "parameters": {
+        "resource": "custom",
+        "operation": "create",
+        "customResource": "hr.attendance",
+        "fieldsToCreateOrUpdate": {
+          "fields": [
+            { "fieldName": "employee_id", "fieldValue": "={{ $json.body.employee_id }}" },
+            { "fieldName": "check_in", "fieldValue": "={{ $json.body.timestamp }}" }
+          ]
+        }
+      },
+      "credentials": { "odooApi": { "name": "Odoo account" } }
+    },
+    {
+      "id": "19b76eb4-8c3f-46fc-b67e-cc2663b0b29b",
+      "name": "Decode Captured Frame",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [700, 460],
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "body.image_b64",
+        "binaryPropertyName": "data",
+        "options": {
+          "mimeType": "image/jpeg",
+          "fileName": "unknown-face.jpg",
+          "dataIsBase64": true
+        }
+      }
+    },
+    {
+      "id": "ea054532-a2f2-496b-bf9e-67c95ab5f9e9",
+      "name": "Alert Admin (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [960, 460],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendPhoto",
+        "chatId": "={{ $('Facereco Webhook').item.json.body.telegram_chat_id }}",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "caption": "=<b>⚠️ Unknown face scanned</b>\nTime: <code>{{ $('Facereco Webhook').item.json.body.timestamp }}</code>\nBest distance: <code>{{ $('Facereco Webhook').item.json.body.distance }}</code>\nAction attempted: <code>{{ $('Facereco Webhook').item.json.body.action }}</code>\nThis face is not in the Odoo employee database."
+        }
+      },
+      "credentials": { "telegramApi": { "name": "Telegram account" } }
+    }
+  ],
+  "connections": {
+    "Facereco Webhook": { "main": [[{ "node": "Matched?", "type": "main", "index": 0 }]] },
+    "Matched?": {
+      "main": [
+        [{ "node": "Clock Out?", "type": "main", "index": 0 }],
+        [{ "node": "Decode Captured Frame", "type": "main", "index": 0 }]
+      ]
+    },
+    "Clock Out?": {
+      "main": [
+        [{ "node": "Find Open Attendance", "type": "main", "index": 0 }],
+        [{ "node": "Clock In (hr.attendance)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Find Open Attendance": { "main": [[{ "node": "Set Check Out", "type": "main", "index": 0 }]] },
+    "Decode Captured Frame": { "main": [[{ "node": "Alert Admin (Telegram)", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

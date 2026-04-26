@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+encodings.pkl
+*.xlsx
+zouriga*.png
+zouriga_base64.txt
+*.egg-info/
+.pytest_cache/

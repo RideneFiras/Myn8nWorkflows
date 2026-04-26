@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Facereco — Clock In</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Facereco Attendance</h1>
+      <span id="status-pill" class="pill pill-idle">idle</span>
+    </header>
+
+    <section class="stage">
+      <video id="cam" autoplay playsinline muted></video>
+      <canvas id="frame" hidden></canvas>
+      <div id="overlay" class="overlay hidden"></div>
+    </section>
+
+    <section class="controls">
+      <button id="clock-in" type="button" class="primary">Clock In</button>
+      <button id="clock-out" type="button" class="secondary">Clock Out</button>
+    </section>
+
+    <section id="log" class="log" aria-live="polite"></section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
