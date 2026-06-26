@@ -1,0 +1,81 @@
+<!--
+This is a saved snapshot of the live admin dashboard for local reference.
+The actual dashboard is generated and served live by the n8n workflow "System 1b — Admin Dashboard"
+at https://agentthathires.app.n8n.cloud/webhook/dashboard — this file will go stale; always check the live URL for current data.
+Source code lives in n8n: workflow id v7RokryAuDDnX3qa, node "Build Dashboard Page".
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gunia Consulting Admin Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen p-8">
+<h1 class="text-2xl font-bold mb-2">Gunia Consulting — Admin Dashboard</h1>
+<p class="text-gray-500 mb-6 text-sm">Manatal replacement — live data from Notion. View the live version at https://agentthathires.app.n8n.cloud/webhook/dashboard</p>
+<div x-data="app()">
+<div class="flex gap-2 mb-4">
+<button @click="tab='candidates'" :class="tab==='candidates' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'" class="px-4 py-2 rounded shadow text-sm">Candidates</button>
+<button @click="tab='jobs'" :class="tab==='jobs' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'" class="px-4 py-2 rounded shadow text-sm">Job Requirements</button>
+<button @click="tab='bd'" :class="tab==='bd' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'" class="px-4 py-2 rounded shadow text-sm">BD Pipeline</button>
+</div>
+<table x-show="tab==='candidates'" class="w-full bg-white rounded-lg shadow text-sm">
+<thead class="bg-gray-100 text-left"><tr>
+<th class="p-3">Name</th><th class="p-3">Job ID</th><th class="p-3">Score</th><th class="p-3">Tier</th><th class="p-3">Stage</th><th class="p-3">Reasoning</th>
+</tr></thead>
+<tbody>
+<template x-for="c in candidates" :key="c.id">
+<tr class="border-t">
+<td class="p-3 font-medium" x-text="c.name"></td>
+<td class="p-3" x-text="c.jobId"></td>
+<td class="p-3" x-text="c.score"></td>
+<td class="p-3" x-text="c.tier"></td>
+<td class="p-3">
+<select :value="c.stage" @change="moveStage(c, $event.target.value)" class="border rounded px-2 py-1">
+<option>Applied</option><option>Screening</option><option>Interview</option><option>Offer</option><option>Placed</option><option>Rejected</option>
+</select>
+</td>
+<td class="p-3 text-gray-600" x-text="c.reasoning"></td>
+</tr>
+</template>
+</tbody>
+</table>
+<table x-show="tab==='jobs'" class="w-full bg-white rounded-lg shadow text-sm">
+<thead class="bg-gray-100 text-left"><tr>
+<th class="p-3">Job Title</th><th class="p-3">Job ID</th><th class="p-3">Language</th><th class="p-3">Status</th><th class="p-3">Apply URL</th>
+</tr></thead>
+<tbody>
+<template x-for="j in jobs" :key="j.id">
+<tr class="border-t">
+<td class="p-3 font-medium" x-text="j.title"></td>
+<td class="p-3" x-text="j.jobId"></td>
+<td class="p-3" x-text="j.language"></td>
+<td class="p-3" x-text="j.status"></td>
+<td class="p-3"><a :href="j.applyUrl" target="_blank" class="text-blue-600 underline">link</a></td>
+</tr>
+</template>
+</tbody>
+</table>
+<table x-show="tab==='bd'" class="w-full bg-white rounded-lg shadow text-sm">
+<thead class="bg-gray-100 text-left"><tr>
+<th class="p-3">Company</th><th class="p-3">Signal</th><th class="p-3">Warmth</th><th class="p-3">Suggested Action</th><th class="p-3">Status</th>
+</tr></thead>
+<tbody>
+<template x-for="b in bd" :key="b.id">
+<tr class="border-t">
+<td class="p-3 font-medium" x-text="b.company"></td>
+<td class="p-3" x-text="b.signal"></td>
+<td class="p-3" x-text="b.warmth"></td>
+<td class="p-3" x-text="b.action"></td>
+<td class="p-3" x-text="b.status"></td>
+</tr>
+</template>
+</tbody>
+</table>
+</div>
+<p class="text-gray-400 text-xs mt-6">Static preview — open the live URL above for current data. Data shown here is a snapshot from setup/testing, not live.</p>
+</body>
+</html>

@@ -1,0 +1,2609 @@
+{
+  "name": "ALL-IN-ONE — Gunia Consulting Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# 🤖 ALL-IN-ONE — Gunia Consulting Automation\n\nThis single workflow combines all 6 systems. Separate per-system workflows also exist (archived/inactive) for modular debugging — see BUILD_PLAN.md.\n\n**Sections (top to bottom):**\n1. Application Intake → Score → Route\n2. Admin Dashboard\n3. Trello Sync\n4. Webflow Sync\n5. Job Requirement Extraction\n6. BD Pipeline",
+        "height": 240,
+        "width": 500
+      },
+      "id": "1a3ef34e-404b-4606-96e2-cceefc4f883a",
+      "name": "Sticky Note ffc0714f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        112,
+        -352
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Apply — Gunia Consulting",
+        "formDescription": "Submit your application. We will review your CV and get back to you.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "fieldName": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "fieldName": "Email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Job",
+              "fieldType": "dropdown",
+              "fieldName": "Job",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Sales & Clinical Rep (JOB-SALES-CLINICAL)"
+                  },
+                  {
+                    "option": "Rechtsanwalt Banking & Tech (JOB-LEGAL-BANKTECH)"
+                  },
+                  {
+                    "option": "Digital Marketing Manager (JOB-MARKETING-DIGITAL)"
+                  },
+                  {
+                    "option": "Leiter Core Banking (JOB-COREBANKING-LEITER)"
+                  },
+                  {
+                    "option": "PE Investment Professional (JOB-PE-INVESTMENT)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "CV Text",
+              "fieldType": "textarea",
+              "fieldName": "CV Text",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c4cdf8d0-aadf-45cf-9055-a86326022bd2",
+      "name": "Application Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        208
+      ],
+      "webhookId": "bf772d9d-d600-4767-a339-e2b502fda87e"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.all()[0].json;\nconst match = item.Job.match(/\\(([^)]+)\\)/);\nconst jobId = match ? match[1] : item.Job;\nreturn [{ json: { name: item.Name, email: item.Email, jobId: jobId, cvText: item[\"CV Text\"] } }];"
+      },
+      "id": "36a7e177-7747-45d6-a952-ae78177f7a89",
+      "name": "Extract Job ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ae7181fb-8cd0-452c-8cf0-290072fb5bf3"
+        },
+        "title": "={{ $json.name }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Email|email",
+              "type": "email",
+              "emailValue": "={{ $json.email }}"
+            },
+            {
+              "key": "Job ID|rich_text",
+              "type": "rich_text",
+              "textContent": "={{ $json.jobId }}"
+            },
+            {
+              "key": "CV Text|rich_text",
+              "type": "rich_text",
+              "textContent": "={{ $json.cvText }}"
+            },
+            {
+              "key": "Stage|select",
+              "type": "select",
+              "selectValue": "Applied"
+            },
+            {
+              "key": "Tier|select",
+              "type": "select",
+              "selectValue": "Unscored"
+            },
+            {
+              "key": "Applied Date|date",
+              "type": "date",
+              "includeTime": false,
+              "date": "={{ $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "05e765f5-0943-4bd9-a354-26b5689ce545",
+      "name": "Create Candidate Row",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        208
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const created = $input.all()[0].json;\nconst original = $(\"Extract Job ID\").item.json;\nreturn [{ json: { candidatePageId: created.id, name: original.name, email: original.email, jobId: original.jobId, cvText: original.cvText } }];"
+      },
+      "id": "0bf24a24-f6a6-434a-8623-fff13abedb8c",
+      "name": "Carry Candidate Data Forward",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "a2c88e81-917c-41c0-9172-63cbece0089f"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "3407782d-f783-41ba-bb0a-4bdff5280c0d",
+      "name": "Get All Job Requirements (Intake)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        208
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const candidate = $(\"Carry Candidate Data Forward\").item.json;\nconst jobRows = $input.all().map(i => i.json);\nconst matched = jobRows.find(r => r.property_job_id === candidate.jobId);\nconst jobJson = matched && matched.property_requirements_json ? matched.property_requirements_json : \"{}\";\nconst systemPrompt = \"You are a senior recruiter scoring candidates for fit. Be direct and concise. Output ONLY valid JSON, no markdown, no explanation.\";\nconst userPrompt = \"Score this candidate against the job requirements.\\n\\nJOB REQUIREMENTS:\\n\" + jobJson + \"\\n\\nCANDIDATE CV:\\n\" + candidate.cvText + \"\\n\\nScore each dimension 1-5, then compute the weighted total:\\n- skills_match (weight 0.30)\\n- language_fit (weight 0.25)\\n- location_fit (weight 0.20)\\n- seniority_fit (weight 0.15)\\n- career_stability (weight 0.10)\\n\\nOutput this exact JSON:\\n{\\n  \\\"scores\\\": {\\\"skills_match\\\":0,\\\"language_fit\\\":0,\\\"location_fit\\\":0,\\\"seniority_fit\\\":0,\\\"career_stability\\\":0},\\n  \\\"weighted_total\\\": 0.0,\\n  \\\"tier\\\": \\\"SHORTLIST|REVIEW|REJECT\\\",\\n  \\\"hard_disqualifier_triggered\\\": true,\\n  \\\"disqualifier_reason\\\": \\\"\\\",\\n  \\\"fit_summary\\\": \\\"\\\",\\n  \\\"gap_summary\\\": \\\"\\\",\\n  \\\"rejection_language\\\": \\\"en\\\"\\n}\";\nreturn [{ json: { candidatePageId: candidate.candidatePageId, name: candidate.name, email: candidate.email, jobId: candidate.jobId, systemPrompt: systemPrompt, userPrompt: userPrompt } }];"
+      },
+      "id": "e7de4bd4-aa7a-4031-a2b1-e4af5389cadf",
+      "name": "Match Job and Build Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://models.github.ai/inference/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"openai/gpt-4o-mini\", temperature: 0.1, messages: [ { role: \"system\", content: $json.systemPrompt }, { role: \"user\", content: $json.userPrompt } ] }) }}",
+        "options": {}
+      },
+      "id": "8fe73bb0-7651-4292-ab4a-5a10c670e630",
+      "name": "GitHub Models Scoring",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1680,
+        208
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "COyZQeK4JVkMTAB7",
+          "name": "Github Models"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const candidate = $(\"Match Job and Build Prompt\").item.json;\nconst apiResp = $input.all()[0].json;\nlet parsed;\ntry { parsed = JSON.parse(apiResp.choices[0].message.content); } catch (e) { parsed = { weighted_total: 2.5, hard_disqualifier_triggered: false, fit_summary: \"Could not parse model output\", gap_summary: \"\", rejection_language: \"en\" }; }\nconst total = Number(parsed.weighted_total) || 0;\nlet tier;\nif (total >= 4.0) tier = \"SHORTLIST\";\nelse if (total >= 2.5) tier = \"REVIEW\";\nelse if (parsed.hard_disqualifier_triggered === true) tier = \"REJECT\";\nelse tier = \"REVIEW\";\nconst stage = tier === \"REJECT\" ? \"Rejected\" : \"Screening\";\nconst reasoning = \"Score: \" + total + \". \" + (parsed.fit_summary || \"\") + \" Gaps: \" + (parsed.gap_summary || \"\");\nconst ALLOWED_LANGS = [\"en\", \"de\", \"fr\", \"it\", \"ar\"];\nconst rejectionLanguage = ALLOWED_LANGS.includes(parsed.rejection_language) ? parsed.rejection_language : \"en\";\nreturn [{ json: { candidatePageId: candidate.candidatePageId, name: candidate.name, email: candidate.email, jobId: candidate.jobId, score: total, tier: tier, stage: stage, reasoning: reasoning, rejectionLanguage: rejectionLanguage, disqualifierReason: parsed.disqualifier_reason || \"\" } }];"
+      },
+      "id": "227f62e1-9d22-47fe-961c-ec7e5b8d78d8",
+      "name": "Compute Tier With Safeguards",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1968,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.candidatePageId }}"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Score|number",
+              "type": "number",
+              "numberValue": "={{ $json.score }}"
+            },
+            {
+              "key": "Tier|select",
+              "type": "select",
+              "selectValue": "={{ $json.tier }}"
+            },
+            {
+              "key": "Stage|select",
+              "type": "select",
+              "selectValue": "={{ $json.stage }}"
+            },
+            {
+              "key": "Score Reasoning|rich_text",
+              "type": "rich_text",
+              "textContent": "={{ $json.reasoning }}"
+            },
+            {
+              "key": "Rejection Language|select",
+              "type": "select",
+              "selectValue": "={{ $json.rejectionLanguage }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d67c5b77-621e-44d8-857a-410682d715da",
+      "name": "Write Score to Candidate Row",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        208
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $(\"Compute Tier With Safeguards\").item.json.tier }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "SHORTLIST"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $(\"Compute Tier With Safeguards\").item.json.tier }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "REJECT"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Review"
+        }
+      },
+      "id": "f56c668d-4b89-462f-a3f4-b453e36bcc6c",
+      "name": "Route by Tier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        2528,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "5640028573",
+        "text": "={{ \"SHORTLIST: \" + $(\"Compute Tier With Safeguards\").item.json.name + \" — \" + $(\"Compute Tier With Safeguards\").item.json.jobId + \" — score \" + $(\"Compute Tier With Safeguards\").item.json.score + \"\\n\" + $(\"Compute Tier With Safeguards\").item.json.reasoning }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a8a79db4-d2a7-4a77-b82b-24d244585b9f",
+      "name": "Telegram Shortlist Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2800,
+        0
+      ],
+      "webhookId": "46056638-2e10-4d5f-8807-5017e19af086",
+      "credentials": {
+        "telegramApi": {
+          "id": "CB36C1NtN9zu2VZ0",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Compute Tier With Safeguards\").item.json.email }}",
+        "subject": "Your application to Gunia Consulting",
+        "emailType": "text",
+        "message": "={{ \"Dear \" + $(\"Compute Tier With Safeguards\").item.json.name + \",\\n\\nThank you for your application. After careful review, we will not be moving forward with your candidacy for this role.\\n\\nReason: \" + $(\"Compute Tier With Safeguards\").item.json.disqualifierReason + \"\\n\\nWe wish you the best in your search.\\n\\nGunia Consulting\" }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "8471115e-4cca-455e-8259-9746daef7eaa",
+      "name": "Send Rejection Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2800,
+        208
+      ],
+      "webhookId": "fb0b61a5-f930-4f2c-83b3-951985849654",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hMi1TRp2kJV4cALQ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "150a5ec9-8a91-482b-a5b3-8ef6d27362e2",
+      "name": "Review Queue (No Auto Action)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🟦 SECTION 1 — APPLICATION INTAKE → SCORE → ROUTE\n\nCandidate submits via the public form → stored in Notion Candidates → scored by GitHub Models against the matching Job Requirements → tier computed with hard safeguards (never auto-reject ≥2.5; reject only with explicit disqualifier) → routed to Telegram (SHORTLIST) / Gmail (REJECT) / silent queue (REVIEW).",
+        "height": 700,
+        "width": 3200,
+        "color": 5
+      },
+      "id": "de782e1f-4026-4fd8-83e5-18bb004e63b1",
+      "name": "Sticky Note 52336628",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "path": "dashboard",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "3b82ca8c-f47a-46b8-8139-3c6ca669b434",
+      "name": "GET /dashboard",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        1072
+      ],
+      "webhookId": "70061bf9-3fe2-454e-bd9e-4ba45c02fda5"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ae7181fb-8cd0-452c-8cf0-290072fb5bf3"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "d2ede857-4eeb-43aa-8f3f-8a6598637a73",
+      "name": "Get Candidates (Dashboard)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        1072
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "a2c88e81-917c-41c0-9172-63cbece0089f"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "cbd6b1bc-1069-49b0-a611-bbad288437a6",
+      "name": "Get Jobs (Dashboard)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        1072
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "8f1b5e93-e5cd-4acf-a254-76c7018367a5"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "2b4058c6-d5b6-4761-87bf-64b71ee6a997",
+      "name": "Get BD Pipeline (Dashboard)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        1072
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const candRaw = $(\"Get Candidates (Dashboard)\").all().map(i => i.json);\nconst jobsRaw = $(\"Get Jobs (Dashboard)\").all().map(i => i.json);\nconst bdRaw = $(\"Get BD Pipeline (Dashboard)\").all().map(i => i.json);\nconst candidates = candRaw.map(function(r) { return { id: r.id, name: r.property_name, jobId: r.property_job_id, score: r.property_score, tier: r.property_tier, stage: r.property_stage, reasoning: r.property_score_reasoning }; });\nconst jobs = jobsRaw.map(function(r) { return { id: r.id, title: r.property_job_title, jobId: r.property_job_id, language: r.property_language, status: r.property_status, applyUrl: r.property_apply_url }; });\nconst bd = bdRaw.map(function(r) { return { id: r.id, company: r.property_company, signal: r.property_signal, warmth: r.property_warmth, action: r.property_suggested_action, status: r.property_status }; });\nconst data = { candidates: candidates, jobs: jobs, bd: bd };\nconst encoded = Buffer.from(JSON.stringify(data)).toString(\"base64\");\nconst html = \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n<meta charset=\\\"UTF-8\\\">\\n<meta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1.0\\\">\\n<title>Gunia Consulting Admin Dashboard</title>\\n<script src=\\\"https://cdn.tailwindcss.com\\\"></script>\\n<script defer src=\\\"https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js\\\"></script>\\n</head>\\n<body class=\\\"bg-gray-50 min-h-screen p-8\\\">\\n<h1 class=\\\"text-2xl font-bold mb-2\\\">Gunia Consulting — Admin Dashboard</h1>\\n<p class=\\\"text-gray-500 mb-6 text-sm\\\">Manatal replacement — live data from Notion (served by the ALL-IN-ONE workflow)</p>\\n<div x-data=\\\"app()\\\">\\n<div class=\\\"flex gap-2 mb-4\\\">\\n<button @click=\\\"tab='candidates'\\\" :class=\\\"tab==='candidates' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'\\\" class=\\\"px-4 py-2 rounded shadow text-sm\\\">Candidates</button>\\n<button @click=\\\"tab='jobs'\\\" :class=\\\"tab==='jobs' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'\\\" class=\\\"px-4 py-2 rounded shadow text-sm\\\">Job Requirements</button>\\n<button @click=\\\"tab='bd'\\\" :class=\\\"tab==='bd' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'\\\" class=\\\"px-4 py-2 rounded shadow text-sm\\\">BD Pipeline</button>\\n</div>\\n<table x-show=\\\"tab==='candidates'\\\" class=\\\"w-full bg-white rounded-lg shadow text-sm\\\">\\n<thead class=\\\"bg-gray-100 text-left\\\"><tr>\\n<th class=\\\"p-3\\\">Name</th><th class=\\\"p-3\\\">Job ID</th><th class=\\\"p-3\\\">Score</th><th class=\\\"p-3\\\">Tier</th><th class=\\\"p-3\\\">Stage</th><th class=\\\"p-3\\\">Reasoning</th>\\n</tr></thead>\\n<tbody>\\n<template x-for=\\\"c in candidates\\\" :key=\\\"c.id\\\">\\n<tr class=\\\"border-t\\\">\\n<td class=\\\"p-3 font-medium\\\" x-text=\\\"c.name\\\"></td>\\n<td class=\\\"p-3\\\" x-text=\\\"c.jobId\\\"></td>\\n<td class=\\\"p-3\\\" x-text=\\\"c.score\\\"></td>\\n<td class=\\\"p-3\\\" x-text=\\\"c.tier\\\"></td>\\n<td class=\\\"p-3\\\">\\n<select :value=\\\"c.stage\\\" @change=\\\"moveStage(c, $event.target.value)\\\" class=\\\"border rounded px-2 py-1\\\">\\n<option>Applied</option><option>Screening</option><option>Interview</option><option>Offer</option><option>Placed</option><option>Rejected</option>\\n</select>\\n</td>\\n<td class=\\\"p-3 text-gray-600\\\" x-text=\\\"c.reasoning\\\"></td>\\n</tr>\\n</template>\\n</tbody>\\n</table>\\n<table x-show=\\\"tab==='jobs'\\\" class=\\\"w-full bg-white rounded-lg shadow text-sm\\\">\\n<thead class=\\\"bg-gray-100 text-left\\\"><tr>\\n<th class=\\\"p-3\\\">Job Title</th><th class=\\\"p-3\\\">Job ID</th><th class=\\\"p-3\\\">Language</th><th class=\\\"p-3\\\">Status</th><th class=\\\"p-3\\\">Apply URL</th>\\n</tr></thead>\\n<tbody>\\n<template x-for=\\\"j in jobs\\\" :key=\\\"j.id\\\">\\n<tr class=\\\"border-t\\\">\\n<td class=\\\"p-3 font-medium\\\" x-text=\\\"j.title\\\"></td>\\n<td class=\\\"p-3\\\" x-text=\\\"j.jobId\\\"></td>\\n<td class=\\\"p-3\\\" x-text=\\\"j.language\\\"></td>\\n<td class=\\\"p-3\\\" x-text=\\\"j.status\\\"></td>\\n<td class=\\\"p-3\\\"><a :href=\\\"j.applyUrl\\\" target=\\\"_blank\\\" class=\\\"text-blue-600 underline\\\">link</a></td>\\n</tr>\\n</template>\\n</tbody>\\n</table>\\n<table x-show=\\\"tab==='bd'\\\" class=\\\"w-full bg-white rounded-lg shadow text-sm\\\">\\n<thead class=\\\"bg-gray-100 text-left\\\"><tr>\\n<th class=\\\"p-3\\\">Company</th><th class=\\\"p-3\\\">Signal</th><th class=\\\"p-3\\\">Warmth</th><th class=\\\"p-3\\\">Suggested Action</th><th class=\\\"p-3\\\">Status</th>\\n</tr></thead>\\n<tbody>\\n<template x-for=\\\"b in bd\\\" :key=\\\"b.id\\\">\\n<tr class=\\\"border-t\\\">\\n<td class=\\\"p-3 font-medium\\\" x-text=\\\"b.company\\\"></td>\\n<td class=\\\"p-3\\\" x-text=\\\"b.signal\\\"></td>\\n<td class=\\\"p-3\\\" x-text=\\\"b.warmth\\\"></td>\\n<td class=\\\"p-3\\\" x-text=\\\"b.action\\\"></td>\\n<td class=\\\"p-3\\\" x-text=\\\"b.status\\\"></td>\\n</tr>\\n</template>\\n</tbody>\\n</table>\\n</div>\\n<script id=\\\"__data\\\" type=\\\"application/json\\\">__DATA_PLACEHOLDER__</script>\\n<script>\\nfunction app() {\\n  const data = JSON.parse(atob(document.getElementById(\\\"__data\\\").textContent));\\n  return {\\n    tab: \\\"candidates\\\",\\n    candidates: data.candidates,\\n    jobs: data.jobs,\\n    bd: data.bd,\\n    async moveStage(c, newStage) {\\n      await fetch(\\\"/webhook/dashboard/candidates/stage\\\", { method: \\\"POST\\\", headers: {\\\"Content-Type\\\":\\\"application/json\\\"}, body: JSON.stringify({ pageId: c.id, stage: newStage }) });\\n      c.stage = newStage;\\n    }\\n  };\\n}\\n</script>\\n</body>\\n</html>\".replace(\"__DATA_PLACEHOLDER__\", encoded);\nreturn [{ json: { html: html } }];"
+      },
+      "id": "2f57e95d-6d3e-47f3-b6bf-47452e0f5a2f",
+      "name": "Build Dashboard Page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "b0896272-0a50-42d8-94af-b17a20e5db1c",
+      "name": "Respond Dashboard HTML",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1408,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "path": "dashboard/candidates",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "18704582-f86b-4f73-8c2c-ebf5d7cdc4c4",
+      "name": "GET /dashboard/candidates",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        1296
+      ],
+      "webhookId": "f3c51e70-76f7-4fdc-bb63-54a60baecba9"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ae7181fb-8cd0-452c-8cf0-290072fb5bf3"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "d043fa13-94cd-4ab6-a740-14dfeca83007",
+      "name": "Fetch Candidates (API)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        1296
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "id": "218fd948-55da-445e-8e2d-5d7c360fb53f",
+      "name": "Respond Candidates JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        560,
+        1296
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dashboard/candidates/stage",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1a1bda26-0a52-4945-bb82-eb9939f61dd1",
+      "name": "POST /dashboard/candidates/stage",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        1520
+      ],
+      "webhookId": "d9253b8b-d97d-4721-9040-2aa76416fc0f"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.body.pageId }}"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Stage|select",
+              "type": "select",
+              "selectValue": "={{ $json.body.stage }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1f125fc-8bcf-4ff5-bbec-287f44cfb182",
+      "name": "Update Stage From Dashboard",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        1520
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": true}",
+        "options": {}
+      },
+      "id": "daaf938d-99da-4012-88ca-6cc69cb31ce0",
+      "name": "Respond Stage Updated",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        560,
+        1520
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🟩 SECTION 2 — ADMIN DASHBOARD (Manatal replacement UI)\n\nServes a 3-tab dashboard (Candidates / Job Requirements / BD Pipeline) directly from this workflow. No separate app/hosting — Notion is the database, this workflow is the backend. The Stage dropdown writes back to Notion live.",
+        "height": 1080,
+        "width": 1800,
+        "color": 4
+      },
+      "id": "8d1ef01e-ad81-4189-94b5-b8af1f9e91bd",
+      "name": "Sticky Note bcee2591",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "26e7c242-14c4-4646-8343-a9c78790b8b4",
+      "name": "Every Minute (Trello Sync)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        2432
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ae7181fb-8cd0-452c-8cf0-290072fb5bf3"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "08d6c140-2707-40bf-ace3-fbd713187fdb",
+      "name": "Get All Candidates (Trello Sync)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        2432
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "d7e66244-335d-4888-ae50-64f9240e1db5",
+      "name": "Trello Sync Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        848,
+        2240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.property_trello_card_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b7504d1f-1230-464d-8251-eee31f29bfce",
+      "name": "Has Trello Card?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        2432
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "var STAGE_LIST = {'Applied': '6a3c57e43e924562febb42fc','Screening': '6a3c57e5d645985afe7f337d','Interview': '6a3c57e7a135851fe91415cd','Offer': '6a3c57e83ce569cdb352c45d','Placed': '6a3c57ea30d0b970181c4cb3','Rejected': '6a3c57eb51f11392c9bb33e0'};\nconst item = $input.all()[0].json;\nconst stage = item.property_stage || \"Applied\";\nreturn [{ json: { cardId: item.property_trello_card_id, listId: STAGE_LIST[stage] || STAGE_LIST[\"Applied\"] } }];"
+      },
+      "id": "70af5e76-c8ac-48fd-aa41-31bdbfe340ec",
+      "name": "Map Stage to List (Sync)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        2336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "id": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.cardId }}"
+        },
+        "updateFields": {
+          "idList": "={{ $json.listId }}"
+        }
+      },
+      "id": "daa7a7de-9d4c-4254-a8e1-c35f7f435b2b",
+      "name": "Sync Trello Card List",
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        2336
+      ],
+      "credentials": {
+        "trelloApi": {
+          "id": "Y1DpjRDdKUmTCJmy",
+          "name": "Trello account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "da789774-9176-45df-9304-296770056d6b",
+      "name": "Trello Sync Loop",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        560,
+        2432
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "var STAGE_LIST = {'Applied': '6a3c57e43e924562febb42fc','Screening': '6a3c57e5d645985afe7f337d','Interview': '6a3c57e7a135851fe91415cd','Offer': '6a3c57e83ce569cdb352c45d','Placed': '6a3c57ea30d0b970181c4cb3','Rejected': '6a3c57eb51f11392c9bb33e0'};\nconst item = $input.all()[0].json;\nconst stage = item.property_stage || \"Applied\";\nreturn [{ json: { pageId: item.id, name: item.property_name, listId: STAGE_LIST[stage] || STAGE_LIST[\"Applied\"] } }];"
+      },
+      "id": "ab816c61-b6ce-4be3-b94c-48a2c988b962",
+      "name": "Map Stage to List (Create)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        2512
+      ]
+    },
+    {
+      "parameters": {
+        "listId": "={{ $json.listId }}",
+        "name": "={{ $json.name }}",
+        "additionalFields": {}
+      },
+      "id": "9a560a74-02b8-4ca1-96a7-68cdbeb42d8f",
+      "name": "Create Trello Card",
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        2512
+      ],
+      "credentials": {
+        "trelloApi": {
+          "id": "Y1DpjRDdKUmTCJmy",
+          "name": "Trello account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Map Stage to List (Create)\").item.json.pageId }}"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Trello Card ID|rich_text",
+              "type": "rich_text",
+              "textContent": "={{ $json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6b932cbf-030c-44be-891f-a03337d341e9",
+      "name": "Write Back Trello Card ID",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        2512
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 🟧 SECTION 3 — TRELLO SYNC (every minute)\n\nReads all Candidates from Notion. Creates a Trello card if missing, otherwise syncs the card to the list matching the current Stage. Idempotent — safe to re-run, never creates duplicates.",
+        "height": 580,
+        "width": 2100,
+        "color": 7
+      },
+      "id": "0a70789e-d3a0-48cc-8aff-66c3c040a8e1",
+      "name": "Sticky Note 8197d64b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        2208
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "5fd5c7f1-f5e4-44b4-b720-25db32ba3271",
+      "name": "Every Minute (Webflow Sync)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        3328
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "a2c88e81-917c-41c0-9172-63cbece0089f"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "ddadc2a1-9154-40a0-b118-22e82e078584",
+      "name": "Get All Job Requirements (Webflow Sync)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        3328
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "5a55d608-0255-4dce-a513-2ee9ab305a8d",
+      "name": "Webflow Sync Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        848,
+        3152
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.property_webflow_item_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2fe1edad-ca9c-495b-a5a2-2424242b510f",
+      "name": "Has Webflow Item?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        3328
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.all()[0].json;\nreturn [{ json: { itemId: item.property_webflow_item_id, fieldData: { name: item.property_job_title, description: item.property_raw_description || \"\", \"apply-url\": item.property_apply_url || \"\", language: item.property_language === \"DE\" ? \"DE\" : \"EN\", status: item.property_status === \"Closed\" ? \"Closed\" : \"Open\" } } }];"
+      },
+      "id": "ffcc3ec2-0feb-4702-b866-d7e5ad15c68e",
+      "name": "Build Webflow Fields (Sync)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        3232
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ \"https://api.webflow.com/v2/collections/6a3c58141f7925f33a4c2f8a/items/\" + $json.itemId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "webflowApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-version",
+              "value": "2.0.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ isDraft: false, fieldData: $json.fieldData }) }}",
+        "options": {}
+      },
+      "id": "67048c22-9ce6-412a-bedb-cb766f538830",
+      "name": "Sync Webflow Job Item",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1408,
+        3232
+      ],
+      "credentials": {
+        "webflowApi": {
+          "id": "jv0LHhty8BQfUsKK",
+          "name": "Webflow account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.webflow.com/v2/collections/6a3c58141f7925f33a4c2f8a/items/publish",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "webflowApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-version",
+              "value": "2.0.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ itemIds: [ $(\"Build Webflow Fields (Sync)\").item.json.itemId ] }) }}",
+        "options": {}
+      },
+      "id": "1d2096d7-3f52-466c-bb39-8fee78c59533",
+      "name": "Publish Updated Webflow Item",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1680,
+        3232
+      ],
+      "credentials": {
+        "webflowApi": {
+          "id": "jv0LHhty8BQfUsKK",
+          "name": "Webflow account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "7b67e9d2-62c9-4102-9094-ac0d5fe6d958",
+      "name": "Webflow Sync Loop",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        560,
+        3328
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.all()[0].json;\nconst jobIdOrTitle = item.property_job_id || item.property_job_title;\nconst slug = jobIdOrTitle.toLowerCase().replace(/[^a-z0-9]+/g, \"-\").replace(/(^-|-$)/g, \"\");\nreturn [{ json: { pageId: item.id, fieldData: { name: item.property_job_title, slug: slug, description: item.property_raw_description || \"\", \"job-id\": item.property_job_id || \"\", \"apply-url\": item.property_apply_url || \"\", language: item.property_language === \"DE\" ? \"DE\" : \"EN\", status: item.property_status === \"Closed\" ? \"Closed\" : \"Open\" } } }];"
+      },
+      "id": "efa07d50-51cc-4e89-a1b0-752d914b9d0a",
+      "name": "Build Webflow Fields (Create)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        3424
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.webflow.com/v2/collections/6a3c58141f7925f33a4c2f8a/items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "webflowApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-version",
+              "value": "2.0.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ isDraft: false, fieldData: $json.fieldData }) }}",
+        "options": {}
+      },
+      "id": "7de24dd3-7756-431e-8363-7e6753e08371",
+      "name": "Create Webflow Job Item",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1408,
+        3424
+      ],
+      "credentials": {
+        "webflowApi": {
+          "id": "jv0LHhty8BQfUsKK",
+          "name": "Webflow account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.webflow.com/v2/collections/6a3c58141f7925f33a4c2f8a/items/publish",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "webflowApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-version",
+              "value": "2.0.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ itemIds: [ $json.id ] }) }}",
+        "options": {}
+      },
+      "id": "71dc41cb-b87d-4cd7-a6ba-50a12b9dab3b",
+      "name": "Publish New Webflow Item",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1680,
+        3424
+      ],
+      "credentials": {
+        "webflowApi": {
+          "id": "jv0LHhty8BQfUsKK",
+          "name": "Webflow account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Build Webflow Fields (Create)\").item.json.pageId }}"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Webflow Item ID|rich_text",
+              "type": "rich_text",
+              "textContent": "={{ $(\"Create Webflow Job Item\").item.json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "74cb5961-c0b1-488e-9512-c9e3795d1a9b",
+      "name": "Write Back Webflow Item ID",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1968,
+        3424
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 🟪 SECTION 4 — WEBFLOW SYNC (every minute)\n\nReads all Job Requirements from Notion. Creates/updates the matching item in the Webflow Jobs CMS collection via direct REST API (Site Token), then publishes it live. Uses HTTP Request + Header Auth, not the OAuth-limited dedicated node.",
+        "height": 580,
+        "width": 2400,
+        "color": 6
+      },
+      "id": "40f9afd0-175c-4fc6-ae2c-7ebc5b550662",
+      "name": "Sticky Note 6b54406c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        3104
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "3e0e2aba-6f9a-4216-ba01-5fe813930033",
+      "name": "Hourly Check (Extraction)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        4288
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "a2c88e81-917c-41c0-9172-63cbece0089f"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "cf91ade6-fdf8-47e5-bf28-4b46cdd8d28f",
+      "name": "Get All Job Requirements (Extraction)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        4288
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.property_requirements_json }}",
+              "operator": {
+                "type": "string",
+                "operation": "empty"
+              }
+            },
+            {
+              "leftValue": "={{ $json.property_status }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "Open"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bc34c6fd-e9e7-4113-ae4a-a0f5516ebbed",
+      "name": "Filter Unprocessed Jobs",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        4288
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "13beb8e6-2604-40f9-9748-0d478d0e4e32",
+      "name": "Extraction Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        848,
+        4512
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://models.github.ai/inference/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"openai/gpt-4o-mini\", temperature: 0.1, messages: [ { role: \"system\", content: \"You are a recruiting assistant. Extract structured hiring requirements from job descriptions. Output ONLY valid JSON, no markdown, no explanation.\" }, { role: \"user\", content: \"Extract the hiring requirements from this job description:\\n\\n\" + $json.property_raw_description + \"\\n\\nOutput this exact JSON structure:\\n{\\n  \\\"job_id\\\": \\\"\" + $json.property_job_id + \"\\\",\\n  \\\"title\\\": \\\"\\\",\\n  \\\"required_languages\\\": [],\\n  \\\"location_requirement\\\": \\\"\\\",\\n  \\\"remote_ok\\\": true,\\n  \\\"seniority_level\\\": \\\"junior|mid|senior|lead|executive\\\",\\n  \\\"hard_skills\\\": [],\\n  \\\"soft_requirements\\\": [],\\n  \\\"industry_context\\\": \\\"\\\",\\n  \\\"hard_disqualifiers\\\": []\\n}\" } ] }) }}",
+        "options": {}
+      },
+      "id": "1c213f8a-d97f-4ba8-b064-9ac9bf707e93",
+      "name": "GitHub Models Extraction",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1120,
+        4288
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "COyZQeK4JVkMTAB7",
+          "name": "Github Models"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst loopItem = $(\"Extraction Loop\").item.json;\nconst content = items[0].json.choices[0].message.content;\nreturn [{ json: { pageId: loopItem.id, requirementsJson: content } }];"
+      },
+      "id": "4be9580f-f16a-4a29-97fd-29645bce0b50",
+      "name": "Parse Extraction Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        4288
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.pageId }}"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Requirements JSON|rich_text",
+              "type": "rich_text",
+              "textContent": "={{ $json.requirementsJson }}"
+            },
+            {
+              "key": "Last Updated|date",
+              "type": "date",
+              "includeTime": false,
+              "date": "={{ $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "abfbcd34-f7f7-4e4f-be42-9c946e2997e5",
+      "name": "Write Requirements JSON",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        4288
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "f3916a57-7159-4090-9b26-e3318c5a18de",
+      "name": "Extraction Loop",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        848,
+        4288
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🟨 SECTION 5 — JOB REQUIREMENT EXTRACTION (hourly)\n\nRuns once per job posting, not per candidate. Finds Job Requirements rows with empty Requirements JSON, calls GitHub Models to extract structured requirements from the raw description, writes the JSON back for Section 1 to use.",
+        "height": 450,
+        "width": 2100,
+        "color": 3
+      },
+      "id": "ab38527d-de7b-4686-85e2-09bad8ca67b5",
+      "name": "Sticky Note 15f0a45d",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        4112
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "32588bb4-2dae-4561-acde-8ef82e66b2be",
+      "name": "Weekly Monday 9am (BD Pipeline)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        5136
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"query\": \"Switzerland DACH startup funding round announced this week\", \"max_results\": 8, \"search_depth\": \"advanced\"}",
+        "options": {}
+      },
+      "id": "e77597d8-de24-4364-998b-0d2ed7c59bab",
+      "name": "Tavily Search Funding News",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        288,
+        5136
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "oHhDK9lX4HoYCv0s",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $input.all()[0].json.results || [];\nreturn results.map(function(r) { return { json: { title: r.title, url: r.url, content: r.content } }; });"
+      },
+      "id": "93e69764-a360-4370-b430-3519611ed080",
+      "name": "Split Search Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        5136
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "f98a8d8e-8c7f-4bf9-af10-f0a9dd8682d1",
+      "name": "BD Pipeline Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        848,
+        5360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://models.github.ai/inference/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"openai/gpt-4o-mini\", temperature: 0.2, messages: [ { role: \"system\", content: \"You are a BD research assistant for a Swiss recruiting consultancy. Output ONLY valid JSON, no markdown.\" }, { role: \"user\", content: \"From this funding news, extract a BD lead.\\n\\nNEWS:\\n\" + $json.title + \"\\n\" + $json.content + \"\\n\\nOutput this exact JSON:\\n{\\n  \\\"company\\\": \\\"\\\",\\n  \\\"signal\\\": \\\"\\\",\\n  \\\"warmth\\\": \\\"Warm|Cold\\\",\\n  \\\"suggested_action\\\": \\\"\\\"\\n}\\nWarmth is \\\"Cold\\\" unless the news explicitly mentions a hiring spree or no internal recruiter, in which case it can be \\\"Warm\\\". Default to Cold when uncertain.\" } ] }) }}",
+        "options": {}
+      },
+      "id": "3a2e8eb8-270a-4ea2-bfef-6d9fd64e2ad2",
+      "name": "GitHub Models Classify Lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1120,
+        5136
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "COyZQeK4JVkMTAB7",
+          "name": "Github Models"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $input.all()[0].json;\nlet parsed;\ntry { parsed = JSON.parse(resp.choices[0].message.content); } catch (e) { parsed = null; }\nif (!parsed || !parsed.company) return [];\nreturn [{ json: { company: parsed.company, signal: parsed.signal || \"\", warmth: parsed.warmth === \"Warm\" ? \"Warm\" : \"Cold\", suggestedAction: parsed.suggested_action || \"\" } }];"
+      },
+      "id": "9312941c-cab3-4059-9bcf-edc64a8c8c3e",
+      "name": "Parse Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        5136
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "8f1b5e93-e5cd-4acf-a254-76c7018367a5"
+        },
+        "title": "={{ $json.company }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Signal|rich_text",
+              "type": "rich_text",
+              "textContent": "={{ $json.signal }}"
+            },
+            {
+              "key": "Warmth|select",
+              "type": "select",
+              "selectValue": "={{ $json.warmth }}"
+            },
+            {
+              "key": "Suggested Action|rich_text",
+              "type": "rich_text",
+              "textContent": "={{ $json.suggestedAction }}"
+            },
+            {
+              "key": "Status|select",
+              "type": "select",
+              "selectValue": "New"
+            },
+            {
+              "key": "Week|date",
+              "type": "date",
+              "includeTime": false,
+              "date": "={{ $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "27cae324-f98d-4a85-8190-a7bffdb7a901",
+      "name": "Save Lead to BD Pipeline",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        5136
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "1e1c76e9-7fea-4f65-99b4-7b9ce0765d8b",
+      "name": "BD Pipeline Loop",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        848,
+        5136
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🟥 SECTION 6 — BD PIPELINE (weekly, Monday 9am)\n\nSearches for Swiss/DACH funding news via Tavily, classifies each lead\\'s warmth and suggested action with GitHub Models, writes to Notion BD Pipeline. The machine never sends outreach — Timo writes it manually.",
+        "height": 450,
+        "width": 2100,
+        "color": 2
+      },
+      "id": "4e6313d1-e638-42fa-9f80-73a64532de29",
+      "name": "Sticky Note 17f4dd88",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        4960
+      ]
+    },
+    {
+      "parameters": {
+        "path": "jobs-public",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "62880cd9-a01c-4e5a-a94a-5711d4ea53d6",
+      "name": "GET /jobs-public",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        1760
+      ],
+      "webhookId": "867481a2-ce33-4e2f-b361-45e45f8dd9ce"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "a2c88e81-917c-41c0-9172-63cbece0089f"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "56212de8-8756-4d91-a1e4-c3be78a85434",
+      "name": "Get Open Jobs (Public)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        1760
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst open = rows.filter(r => r.property_status === \"Open\");\nconst jobs = open.map(function(r) { return { title: r.property_job_title, jobId: r.property_job_id, language: r.property_language, applyUrl: r.property_apply_url, description: r.property_raw_description }; });\nreturn [{ json: { jobs: jobs } }];"
+      },
+      "id": "e4b984af-fae9-417c-ae7c-8fa2d9c2a9e4",
+      "name": "Format Public Jobs JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        1760
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.jobs) }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      },
+      "id": "79679102-896a-489f-b693-eb771e08931f",
+      "name": "Respond Public Jobs JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        848,
+        1760
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🌐 SECTION 7 — PUBLIC JOBS PAGE (on-demand)\n\nServes a branded HTML job listing page at GET /jobs-page. Reads open Job Requirements from Notion and renders them. Share the URL or embed on guniaconsulting.com. No Designer required.",
+        "height": 280,
+        "width": 1400,
+        "color": 5
+      },
+      "id": "fabb2b9d-030a-49bd-b9e2-9f3b3c0044e5",
+      "name": "Sticky Note Section 7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        5808
+      ]
+    },
+    {
+      "parameters": {
+        "path": "jobs-page",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "4e6b35a9-b9e1-4695-b51d-b3b7e913684f",
+      "name": "GET /jobs-page",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        6080
+      ],
+      "webhookId": "a4dddc1e-1ee7-46f6-9a08-351cc0641700"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "a2c88e81-917c-41c0-9172-63cbece0089f"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "b3d60bfb-bd07-4e3c-a155-b2bc29638f26",
+      "name": "Get Jobs For Page",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        6080
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "8YeVv6I6xoj2sxdo",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "var rows = $input.all().map(function(i) { return i.json; });\nvar open = rows.filter(function(r) { return r.property_status === 'Open'; });\nvar cards = open.map(function(r) {\n  var title = r.property_job_title || 'Untitled';\n  var lang = r.property_language || 'EN';\n  var url = r.property_apply_url || '#';\n  return '<div style=\"background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:24px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px\"><div><h2 style=\"font-size:18px;font-weight:600;margin:0 0 4px\">' + title + '</h2><p style=\"color:#9ca3af;font-size:13px;margin:0\">' + lang + ' &middot; Switzerland &middot; DACH</p></div><a href=\"' + url + '\" target=\"_blank\" style=\"background:#000;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font-size:13px;white-space:nowrap\">Apply &rarr;</a></div>';\n}).join('');\nvar empty = open.length === 0 ? '<p style=\"text-align:center;color:#9ca3af;padding:40px 0\">No open positions right now. Check back soon.</p>' : '';\nvar html = '<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\"><title>Open Positions - Gunia Consulting</title><style>*{box-sizing:border-box;font-family:system-ui,sans-serif}body{background:#f9fafb;margin:0}header{background:#fff;border-bottom:1px solid #e5e7eb;padding:20px 32px}main{max-width:680px;margin:0 auto;padding:48px 24px}h1{font-size:28px;font-weight:700;margin:0 0 8px}.sub{color:#6b7280;margin:0 0 32px}</style></head><body><header><strong>Gunia Consulting</strong><span style=\"color:#9ca3af;font-size:14px;margin-left:12px\">Senior Recruiting &middot; Switzerland &middot; DACH</span></header><main><h1>Open Positions</h1><p class=\"sub\">We place senior professionals across Switzerland and the DACH region.</p>' + cards + empty + '</main></body></html>';\nreturn [{ json: { html: html } }];"
+      },
+      "id": "b4c653de-e61d-45e6-a12b-06d0e9b75ce2",
+      "name": "Build Jobs Page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        6080
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "405580a4-4d11-4ab3-ae1a-a489a8bb5264",
+      "name": "Respond Jobs Page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        848,
+        6080
+      ]
+    }
+  ],
+  "connections": {
+    "Application Form": {
+      "main": [
+        [
+          {
+            "node": "Extract Job ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Job ID": {
+      "main": [
+        [
+          {
+            "node": "Create Candidate Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Candidate Row": {
+      "main": [
+        [
+          {
+            "node": "Carry Candidate Data Forward",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Carry Candidate Data Forward": {
+      "main": [
+        [
+          {
+            "node": "Get All Job Requirements (Intake)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Job Requirements (Intake)": {
+      "main": [
+        [
+          {
+            "node": "Match Job and Build Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Job and Build Prompt": {
+      "main": [
+        [
+          {
+            "node": "GitHub Models Scoring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GitHub Models Scoring": {
+      "main": [
+        [
+          {
+            "node": "Compute Tier With Safeguards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Tier With Safeguards": {
+      "main": [
+        [
+          {
+            "node": "Write Score to Candidate Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Score to Candidate Row": {
+      "main": [
+        [
+          {
+            "node": "Route by Tier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Tier": {
+      "main": [
+        [
+          {
+            "node": "Telegram Shortlist Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Rejection Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Review Queue (No Auto Action)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /dashboard": {
+      "main": [
+        [
+          {
+            "node": "Get Candidates (Dashboard)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Candidates (Dashboard)": {
+      "main": [
+        [
+          {
+            "node": "Get Jobs (Dashboard)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jobs (Dashboard)": {
+      "main": [
+        [
+          {
+            "node": "Get BD Pipeline (Dashboard)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get BD Pipeline (Dashboard)": {
+      "main": [
+        [
+          {
+            "node": "Build Dashboard Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Dashboard Page": {
+      "main": [
+        [
+          {
+            "node": "Respond Dashboard HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /dashboard/candidates": {
+      "main": [
+        [
+          {
+            "node": "Fetch Candidates (API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Candidates (API)": {
+      "main": [
+        [
+          {
+            "node": "Respond Candidates JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /dashboard/candidates/stage": {
+      "main": [
+        [
+          {
+            "node": "Update Stage From Dashboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Stage From Dashboard": {
+      "main": [
+        [
+          {
+            "node": "Respond Stage Updated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Minute (Trello Sync)": {
+      "main": [
+        [
+          {
+            "node": "Get All Candidates (Trello Sync)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Candidates (Trello Sync)": {
+      "main": [
+        [
+          {
+            "node": "Trello Sync Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Trello Card?": {
+      "main": [
+        [
+          {
+            "node": "Map Stage to List (Sync)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map Stage to List (Create)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Stage to List (Sync)": {
+      "main": [
+        [
+          {
+            "node": "Sync Trello Card List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Trello Card List": {
+      "main": [
+        [
+          {
+            "node": "Trello Sync Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trello Sync Loop": {
+      "main": [
+        [
+          {
+            "node": "Trello Sync Done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Has Trello Card?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Stage to List (Create)": {
+      "main": [
+        [
+          {
+            "node": "Create Trello Card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Trello Card": {
+      "main": [
+        [
+          {
+            "node": "Write Back Trello Card ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Back Trello Card ID": {
+      "main": [
+        [
+          {
+            "node": "Trello Sync Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Minute (Webflow Sync)": {
+      "main": [
+        [
+          {
+            "node": "Get All Job Requirements (Webflow Sync)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Job Requirements (Webflow Sync)": {
+      "main": [
+        [
+          {
+            "node": "Webflow Sync Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Webflow Item?": {
+      "main": [
+        [
+          {
+            "node": "Build Webflow Fields (Sync)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Webflow Fields (Create)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Webflow Fields (Sync)": {
+      "main": [
+        [
+          {
+            "node": "Sync Webflow Job Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Webflow Job Item": {
+      "main": [
+        [
+          {
+            "node": "Publish Updated Webflow Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish Updated Webflow Item": {
+      "main": [
+        [
+          {
+            "node": "Webflow Sync Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webflow Sync Loop": {
+      "main": [
+        [
+          {
+            "node": "Webflow Sync Done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Has Webflow Item?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Webflow Fields (Create)": {
+      "main": [
+        [
+          {
+            "node": "Create Webflow Job Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Webflow Job Item": {
+      "main": [
+        [
+          {
+            "node": "Publish New Webflow Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish New Webflow Item": {
+      "main": [
+        [
+          {
+            "node": "Write Back Webflow Item ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Back Webflow Item ID": {
+      "main": [
+        [
+          {
+            "node": "Webflow Sync Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hourly Check (Extraction)": {
+      "main": [
+        [
+          {
+            "node": "Get All Job Requirements (Extraction)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Job Requirements (Extraction)": {
+      "main": [
+        [
+          {
+            "node": "Filter Unprocessed Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Unprocessed Jobs": {
+      "main": [
+        [
+          {
+            "node": "Extraction Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GitHub Models Extraction": {
+      "main": [
+        [
+          {
+            "node": "Parse Extraction Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Extraction Result": {
+      "main": [
+        [
+          {
+            "node": "Write Requirements JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Requirements JSON": {
+      "main": [
+        [
+          {
+            "node": "Extraction Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraction Loop": {
+      "main": [
+        [
+          {
+            "node": "Extraction Done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GitHub Models Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Monday 9am (BD Pipeline)": {
+      "main": [
+        [
+          {
+            "node": "Tavily Search Funding News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily Search Funding News": {
+      "main": [
+        [
+          {
+            "node": "Split Search Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Search Results": {
+      "main": [
+        [
+          {
+            "node": "BD Pipeline Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GitHub Models Classify Lead": {
+      "main": [
+        [
+          {
+            "node": "Parse Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Lead": {
+      "main": [
+        [
+          {
+            "node": "Save Lead to BD Pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Lead to BD Pipeline": {
+      "main": [
+        [
+          {
+            "node": "BD Pipeline Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BD Pipeline Loop": {
+      "main": [
+        [
+          {
+            "node": "BD Pipeline Done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GitHub Models Classify Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /jobs-public": {
+      "main": [
+        [
+          {
+            "node": "Get Open Jobs (Public)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Open Jobs (Public)": {
+      "main": [
+        [
+          {
+            "node": "Format Public Jobs JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Public Jobs JSON": {
+      "main": [
+        [
+          {
+            "node": "Respond Public Jobs JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /jobs-page": {
+      "main": [
+        [
+          {
+            "node": "Get Jobs For Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jobs For Page": {
+      "main": [
+        [
+          {
+            "node": "Build Jobs Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Jobs Page": {
+      "main": [
+        [
+          {
+            "node": "Respond Jobs Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "pinData": {}
+}
