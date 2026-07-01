@@ -33,7 +33,7 @@ URL:          https://n8n.calmplant-7938ba96.switzerlandnorth.azurecontainerapps
 MCP JWT:      eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...AxDjdBFm0LSpc5vWJP1_FkvCrZA4shuVIVkYq8qAGvo
 REST API key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...FpvbGbA_Q5UlW4P_drJxkUfR3BpxcdH9tKf_qkH92WU
 ```
-Self-hosted workflow ID: `FSrmbdek3zcAzwOu` (79 nodes, imported from trial, currently inactive — blocked on Notion database sharing).
+Self-hosted workflow ID: `NicSPvWmLuftVZPl` (79 nodes, imported 2026-06-30, active).
 
 Use `X-N8N-API-KEY` header for all REST API calls. The MCP JWT is for the MCP server only.
 
@@ -168,11 +168,9 @@ The `rejection_language` field is constrained to the Notion select enum: `en | d
 
 2. **Full E2E test on self-hosted**: After Notion sharing is fixed, re-run the test form submission. Expected: Application Form ✅ → Extract Job ID ✅ → Create Candidate Row (Notion) ✅ → scoring → Telegram/Gmail routing.
 
-3. **Webflow visual page**: CMS data sync is done. The visual job listings page hasn't been built in Webflow Designer yet. Options:
-   - Open Webflow Designer and connect a Collection List to the Jobs CMS collection
-   - Or embed the `/jobs-page` n8n webhook URL in a Webflow Custom Embed component — 5 minutes in Designer
+3. **Webflow embed (optional polish)**: The n8n `/jobs-page` endpoint already serves a branded HTML job listings page directly from Notion data (built 2026-06-25, no Webflow Designer needed). If a fully Webflow-native page is wanted, embed that URL in a Webflow Custom Embed component — ~5 minutes in Designer.
 
-4. **Activate workflow on self-hosted**: Once E2E test passes, activate `FSrmbdek3zcAzwOu` to make it live.
+4. **Activate workflow on self-hosted**: Once E2E test passes, activate workflow `NicSPvWmLuftVZPl`.
 
 ---
 
@@ -180,8 +178,7 @@ The `rejection_language` field is constrained to the Notion select enum: `en | d
 
 | Server | Config key | What it's for |
 |---|---|---|
-| `n8n-selfhosted` | HTTP MCP, JWT Bearer auth | Build/test/run workflows on self-hosted n8n |
-| `n8n` | HTTP MCP, JWT Bearer auth | Read-only reference to trial n8n Cloud |
+| `n8n-mcp` | HTTP MCP, JWT Bearer auth | Build/test/run workflows on self-hosted n8n |
 | `notion` | Built-in Claude Code MCP | Read/write Notion databases directly |
 | `webflow` | Built-in Claude Code MCP | Read/write Webflow CMS |
 
@@ -194,13 +191,18 @@ The MCP JWT (`N8N_MCP_JWT`) is for Claude Code's MCP connection. The REST API ke
 | File | Purpose |
 |---|---|
 | `CLAUDE.md` | This file — project context for Claude Code sessions |
+| `HANDOFF.md` | Quick-start summary written after session 2; useful for picking up state mid-migration |
 | `GC_context.md` | Full project brief: scoring rubric, LLM prompts, 6 original test CVs |
+| `GC_setup.md` | Original setup guide — **partly stale**: Manatal and Playwright sections are obsolete (both dropped); credential/account sections are still accurate |
 | `BUILD_PLAN.md` | Complete build history, bug log, test results, architecture decisions |
 | `TEST_CVS_EDGE_CASES.md` | 7 additional edge-case CVs for System 1 testing |
 | `DASHBOARD_PREVIEW.html` | Static preview of the admin dashboard UI |
 | `.env` | All live credentials, IDs, and workflow references |
 | `workflow_trial.json` | Full exported workflow from n8n Cloud (79 nodes, credential bindings) |
 | `workflow_selfhosted.json` | Transformed version with self-hosted credential IDs/types — what was imported |
+| `WORKFLOW_EXPORT.json` | Additional workflow export snapshot (check git log for context) |
+
+`node_modules/` exists (Playwright package was installed early in the project) but **Playwright is not used** — see BUILD_PLAN §3. Ignore it.
 
 ---
 

@@ -1,81 +1,394 @@
-<!--
-This is a saved snapshot of the live admin dashboard for local reference.
-The actual dashboard is generated and served live by the n8n workflow "System 1b — Admin Dashboard"
-at https://agentthathires.app.n8n.cloud/webhook/dashboard — this file will go stale; always check the live URL for current data.
-Source code lives in n8n: workflow id v7RokryAuDDnX3qa, node "Build Dashboard Page".
--->
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="h-full">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gunia Consulting Admin Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Hiring Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif']}}}}</script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"></script>
+<style>
+*{font-family:'Inter',sans-serif;}
+select{color-scheme:dark;}
+.bar{transition:width .4s ease;}
+pre{white-space:pre-wrap;word-break:break-word;}
+</style>
 </head>
-<body class="bg-gray-50 min-h-screen p-8">
-<h1 class="text-2xl font-bold mb-2">Gunia Consulting — Admin Dashboard</h1>
-<p class="text-gray-500 mb-6 text-sm">Manatal replacement — live data from Notion. View the live version at https://agentthathires.app.n8n.cloud/webhook/dashboard</p>
-<div x-data="app()">
-<div class="flex gap-2 mb-4">
-<button @click="tab='candidates'" :class="tab==='candidates' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'" class="px-4 py-2 rounded shadow text-sm">Candidates</button>
-<button @click="tab='jobs'" :class="tab==='jobs' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'" class="px-4 py-2 rounded shadow text-sm">Job Requirements</button>
-<button @click="tab='bd'" :class="tab==='bd' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'" class="px-4 py-2 rounded shadow text-sm">BD Pipeline</button>
+<body class="bg-zinc-950 h-full overflow-hidden text-zinc-100" x-data="app()" x-init="init()" @keydown.escape.window="closePanel()">
+<div class="flex h-screen">
+
+  <aside class="w-48 flex-shrink-0 bg-zinc-900 border-r border-zinc-800/70 flex flex-col">
+    <div class="px-4 pt-5 pb-3 flex items-center gap-2">
+      <span class="w-1.5 h-1.5 rounded-full bg-violet-400 flex-shrink-0"></span>
+      <span class="text-zinc-500 text-xs font-medium">Pipeline</span>
+    </div>
+    <nav class="flex-1 px-2 py-1 space-y-px">
+      <button @click="tab='candidates';closePanel()" :class="tab==='candidates'?'bg-zinc-800 text-zinc-100':'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800/50'" class="w-full flex items-center justify-between px-3 py-2 rounded text-sm transition-colors">
+        <span>Candidates</span>
+        <span x-show="stats.total>0" class="text-zinc-600 text-xs tabular-nums" x-text="stats.total"></span>
+      </button>
+      <button @click="tab='jobs';closePanel()" :class="tab==='jobs'?'bg-zinc-800 text-zinc-100':'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800/50'" class="w-full flex items-center justify-between px-3 py-2 rounded text-sm transition-colors">
+        <span>Open Roles</span>
+        <span x-show="jobs.length>0" class="text-zinc-600 text-xs tabular-nums" x-text="jobs.length"></span>
+      </button>
+      <button @click="tab='bd';closePanel()" :class="tab==='bd'?'bg-zinc-800 text-zinc-100':'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800/50'" class="w-full flex items-center justify-between px-3 py-2 rounded text-sm transition-colors">
+        <span>BD Leads</span>
+        <span x-show="bd.length>0" class="text-zinc-600 text-xs tabular-nums" x-text="bd.length"></span>
+      </button>
+    </nav>
+    <div class="px-4 py-3 border-t border-zinc-800/70">
+      <p class="text-zinc-700 text-xs" x-text="loading?'Refreshing…':'Synced '+loadedAt"></p>
+    </div>
+  </aside>
+
+  <main class="flex-1 flex flex-col overflow-hidden">
+    <div class="border-b border-zinc-800/70 px-5 py-2.5 flex items-center gap-3 flex-shrink-0">
+      <h1 class="text-zinc-300 text-sm font-medium" x-text="tab==='candidates'?'Candidates':tab==='jobs'?'Open Roles':'BD Leads'"></h1>
+      <span x-show="tab==='candidates'&&stats.total>0" class="text-zinc-600 text-xs"
+        x-text="stats.total+' total · '+stats.shortlist+' shortlisted · '+stats.review+' review · '+stats.rejected+' rejected'"></span>
+      <div class="ml-auto flex items-center gap-2">
+        <input x-show="tab==='candidates'" x-model="search" type="text" placeholder="Search…"
+          class="bg-zinc-900 border border-zinc-800 text-zinc-400 placeholder-zinc-700 text-xs rounded px-3 py-1.5 w-36 focus:outline-none focus:border-zinc-600">
+        <button @click="loadCandidates()" title="Refresh" class="text-zinc-600 hover:text-zinc-300 p-1.5 rounded hover:bg-zinc-800 transition-colors">
+          <svg :class="loading?'animate-spin':''" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter bar -->
+    <div x-show="tab==='candidates'" class="border-b border-zinc-800/40 px-5 py-2 flex items-center gap-3 flex-shrink-0 bg-zinc-950/50">
+      <div class="flex items-center gap-1">
+        <button @click="tierFilter='All'" :class="tierFilter==='All'?'bg-zinc-700 text-zinc-200':'text-zinc-600 hover:text-zinc-400'" class="text-xs px-2.5 py-1 rounded transition-colors">All</button>
+        <button @click="tierFilter='SHORTLIST'" :class="tierFilter==='SHORTLIST'?'text-violet-300 bg-violet-950':'text-zinc-600 hover:text-zinc-400'" class="text-xs px-2.5 py-1 rounded transition-colors">Shortlist</button>
+        <button @click="tierFilter='REVIEW'" :class="tierFilter==='REVIEW'?'text-orange-300 bg-orange-950':'text-zinc-600 hover:text-zinc-400'" class="text-xs px-2.5 py-1 rounded transition-colors">Review</button>
+        <button @click="tierFilter='REJECT'" :class="tierFilter==='REJECT'?'text-red-400 bg-red-950':'text-zinc-600 hover:text-zinc-400'" class="text-xs px-2.5 py-1 rounded transition-colors">Rejected</button>
+      </div>
+      <div class="w-px h-4 bg-zinc-800 mx-1"></div>
+      <select x-model="jobFilter" class="bg-transparent text-zinc-600 text-xs focus:outline-none cursor-pointer hover:text-zinc-300 border-0 p-0">
+        <option value="All">All roles</option>
+        <template x-for="j in availableJobs" :key="j"><option :value="j" x-text="j"></option></template>
+      </select>
+      <span x-show="filtered.length!==candidates.length" class="ml-auto text-zinc-700 text-xs" x-text="filtered.length+' shown'"></span>
+    </div>
+
+    <div class="flex-1 overflow-auto">
+
+      <!-- Candidates -->
+      <div x-show="tab==='candidates'">
+        <p x-show="loading&&candidates.length===0" class="text-center text-zinc-700 text-sm py-20">Loading…</p>
+        <table class="w-full text-sm" id="candidates-table" x-show="!loading||candidates.length>0">
+          <thead><tr class="border-b border-zinc-800/60">
+            <th class="text-left text-zinc-600 font-normal px-5 py-2.5 text-xs">Name</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Role</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Score</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Tier</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Stage</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Notes</th>
+          </tr></thead>
+          <tbody>
+            <template x-for="c in filtered" :key="c.id">
+              <tr @click="openCandidate(c)" class="border-b border-zinc-800/40 hover:bg-zinc-900/60 transition-colors cursor-pointer" :class="selected&&selected.id===c.id?'bg-zinc-900/80':''">
+                <td class="px-5 py-3">
+                  <p class="text-zinc-200 text-sm font-medium" x-text="c.name||'—'"></p>
+                  <p class="text-zinc-600 text-xs mt-0.5" x-text="c.email||''"></p>
+                </td>
+                <td class="px-4 py-3 text-zinc-500 text-xs font-mono" x-text="c.jobId||'—'"></td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-2">
+                    <span class="text-zinc-300 text-sm tabular-nums w-7" x-text="c.score?Number(c.score).toFixed(1):'—'"></span>
+                    <div class="w-10 bg-zinc-800 rounded-full h-0.5" x-show="c.score">
+                      <div class="h-0.5 rounded-full bar" :style="'width:'+(c.score/5*100)+'%;background:'+(c.score>=4?'#a78bfa':c.score>=2.5?'#fb923c':'#f87171')"></div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-4 py-3">
+                  <span class="text-xs" :class="c.tier==='SHORTLIST'?'text-violet-400':c.tier==='REVIEW'?'text-orange-400':c.tier==='REJECT'?'text-red-500':'text-zinc-600'" x-text="c.tier||'—'"></span>
+                </td>
+                <td class="px-4 py-3" @click.stop>
+                  <select :value="c.stage" @change="moveStage(c,$event.target.value)" class="bg-transparent text-zinc-500 text-xs focus:outline-none cursor-pointer hover:text-zinc-300 transition-colors border-0 p-0">
+                    <option>Applied</option><option>Screening</option><option>Interview</option>
+                    <option>Offer</option><option>Placed</option><option>Rejected</option>
+                  </select>
+                </td>
+                <td class="px-4 py-3 max-w-xs"><p class="text-zinc-600 text-xs truncate" x-text="c.reasoning||'—'" :title="c.reasoning"></p></td>
+              </tr>
+            </template>
+            <tr x-show="candidates.length===0&&!loading"><td colspan="6" class="px-5 py-20 text-center text-zinc-700 text-sm">No candidates yet</td></tr>
+            <tr x-show="filtered.length===0&&candidates.length>0"><td colspan="6" class="px-5 py-12 text-center text-zinc-700 text-sm">No results for current filters</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Jobs -->
+      <div x-show="tab==='jobs'">
+        <table class="w-full text-sm" id="jobs-table">
+          <thead><tr class="border-b border-zinc-800/60">
+            <th class="text-left text-zinc-600 font-normal px-5 py-2.5 text-xs">Title</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Job ID</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Lang</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Status</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Webflow</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Apply</th>
+          </tr></thead>
+          <tbody>
+            <template x-for="j in jobs" :key="j.id">
+              <tr class="border-b border-zinc-800/40 hover:bg-zinc-900/50 transition-colors">
+                <td class="px-5 py-3 text-zinc-200 font-medium text-sm" x-text="j.title||'—'"></td>
+                <td class="px-4 py-3 text-zinc-500 text-xs font-mono" x-text="j.jobId||'—'"></td>
+                <td class="px-4 py-3 text-zinc-500 text-xs" x-text="j.language||'—'"></td>
+                <td class="px-4 py-3"><span :class="j.status==='Open'?'text-emerald-500':'text-zinc-600'" class="text-xs" x-text="j.status||'—'"></span></td>
+                <td class="px-4 py-3 text-xs" :class="j.webflowItemId?'text-zinc-400':'text-zinc-700'" x-text="j.webflowItemId?'Synced':'—'"></td>
+                <td class="px-4 py-3"><a x-show="j.applyUrl" :href="j.applyUrl" target="_blank" @click.stop class="text-violet-400 hover:text-violet-300 text-xs">Apply ↗</a><span x-show="!j.applyUrl" class="text-zinc-700 text-xs">—</span></td>
+              </tr>
+            </template>
+            <tr x-show="jobs.length===0"><td colspan="6" class="px-5 py-20 text-center text-zinc-700 text-sm">No open roles</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- BD -->
+      <div x-show="tab==='bd'">
+        <table class="w-full text-sm" id="bd-table">
+          <thead><tr class="border-b border-zinc-800/60">
+            <th class="text-left text-zinc-600 font-normal px-5 py-2.5 text-xs">Company</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Signal</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Warmth</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Next Step</th>
+            <th class="text-left text-zinc-600 font-normal px-4 py-2.5 text-xs">Status</th>
+          </tr></thead>
+          <tbody>
+            <template x-for="b in bd" :key="b.id">
+              <tr @click="openBD(b)" class="border-b border-zinc-800/40 hover:bg-zinc-900/60 transition-colors cursor-pointer" :class="selected&&selected.id===b.id?'bg-zinc-900/80':''">
+                <td class="px-5 py-3 text-zinc-200 font-medium text-sm" x-text="b.company||'—'"></td>
+                <td class="px-4 py-3 text-zinc-600 text-xs max-w-xs"><p class="truncate" x-text="b.signal||'—'" :title="b.signal"></p></td>
+                <td class="px-4 py-3"><span :class="b.warmth==='Warm'?'text-orange-400':'text-zinc-600'" class="text-xs" x-text="b.warmth||'—'"></span></td>
+                <td class="px-4 py-3 text-zinc-600 text-xs max-w-xs"><p class="truncate" x-text="b.action||'—'" :title="b.action"></p></td>
+                <td class="px-4 py-3 text-zinc-500 text-xs" x-text="b.status||'—'"></td>
+              </tr>
+            </template>
+            <tr x-show="bd.length===0"><td colspan="5" class="px-5 py-20 text-center text-zinc-700 text-sm">No BD leads yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </main>
 </div>
-<table x-show="tab==='candidates'" class="w-full bg-white rounded-lg shadow text-sm">
-<thead class="bg-gray-100 text-left"><tr>
-<th class="p-3">Name</th><th class="p-3">Job ID</th><th class="p-3">Score</th><th class="p-3">Tier</th><th class="p-3">Stage</th><th class="p-3">Reasoning</th>
-</tr></thead>
-<tbody>
-<template x-for="c in candidates" :key="c.id">
-<tr class="border-t">
-<td class="p-3 font-medium" x-text="c.name"></td>
-<td class="p-3" x-text="c.jobId"></td>
-<td class="p-3" x-text="c.score"></td>
-<td class="p-3" x-text="c.tier"></td>
-<td class="p-3">
-<select :value="c.stage" @change="moveStage(c, $event.target.value)" class="border rounded px-2 py-1">
-<option>Applied</option><option>Screening</option><option>Interview</option><option>Offer</option><option>Placed</option><option>Rejected</option>
-</select>
-</td>
-<td class="p-3 text-gray-600" x-text="c.reasoning"></td>
-</tr>
-</template>
-</tbody>
-</table>
-<table x-show="tab==='jobs'" class="w-full bg-white rounded-lg shadow text-sm">
-<thead class="bg-gray-100 text-left"><tr>
-<th class="p-3">Job Title</th><th class="p-3">Job ID</th><th class="p-3">Language</th><th class="p-3">Status</th><th class="p-3">Apply URL</th>
-</tr></thead>
-<tbody>
-<template x-for="j in jobs" :key="j.id">
-<tr class="border-t">
-<td class="p-3 font-medium" x-text="j.title"></td>
-<td class="p-3" x-text="j.jobId"></td>
-<td class="p-3" x-text="j.language"></td>
-<td class="p-3" x-text="j.status"></td>
-<td class="p-3"><a :href="j.applyUrl" target="_blank" class="text-blue-600 underline">link</a></td>
-</tr>
-</template>
-</tbody>
-</table>
-<table x-show="tab==='bd'" class="w-full bg-white rounded-lg shadow text-sm">
-<thead class="bg-gray-100 text-left"><tr>
-<th class="p-3">Company</th><th class="p-3">Signal</th><th class="p-3">Warmth</th><th class="p-3">Suggested Action</th><th class="p-3">Status</th>
-</tr></thead>
-<tbody>
-<template x-for="b in bd" :key="b.id">
-<tr class="border-t">
-<td class="p-3 font-medium" x-text="b.company"></td>
-<td class="p-3" x-text="b.signal"></td>
-<td class="p-3" x-text="b.warmth"></td>
-<td class="p-3" x-text="b.action"></td>
-<td class="p-3" x-text="b.status"></td>
-</tr>
-</template>
-</tbody>
-</table>
+
+<!-- Backdrop -->
+<div x-show="selected" @click="closePanel()" class="fixed inset-0 bg-black/40 z-40"
+  x-transition:enter="transition duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+  x-transition:leave="transition duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"></div>
+
+<!-- Side panel -->
+<div x-show="selected" class="fixed right-0 top-0 bottom-0 w-[460px] bg-zinc-900 border-l border-zinc-800 z-50 flex flex-col shadow-2xl"
+  x-transition:enter="transition ease-out duration-200" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
+  x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full">
+
+  <div class="px-5 py-4 border-b border-zinc-800 flex items-start gap-3 flex-shrink-0">
+    <div class="flex-1 min-w-0">
+      <template x-if="panelType==='candidate'&&selected">
+        <div>
+          <h2 class="text-zinc-100 font-medium text-base leading-tight" x-text="selected.name||'—'"></h2>
+          <p class="text-zinc-600 text-xs mt-1" x-text="selected.email||''"></p>
+        </div>
+      </template>
+      <template x-if="panelType==='bd'&&selected">
+        <div>
+          <h2 class="text-zinc-100 font-medium text-base leading-tight" x-text="selected.company||'—'"></h2>
+          <p class="text-zinc-600 text-xs mt-1" x-text="'BD Lead'+(selected.week?' · '+selected.week:'')"></p>
+        </div>
+      </template>
+    </div>
+    <button @click="closePanel()" class="text-zinc-600 hover:text-zinc-300 transition-colors flex-shrink-0 p-1">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <div class="flex-1 overflow-auto">
+
+    <template x-if="panelType==='candidate'&&selected">
+      <div class="p-5 space-y-5">
+        <div class="flex items-center gap-6">
+          <div>
+            <p class="text-zinc-600 text-xs mb-1">Score</p>
+            <div class="flex items-center gap-1.5">
+              <span class="text-3xl font-semibold tabular-nums" :class="selected.score>=4?'text-violet-300':selected.score>=2.5?'text-orange-300':'text-red-400'" x-text="selected.score?Number(selected.score).toFixed(1):'—'"></span>
+              <span class="text-zinc-600 text-sm">/5</span>
+            </div>
+          </div>
+          <div>
+            <p class="text-zinc-600 text-xs mb-1">Tier</p>
+            <span class="text-sm font-medium" :class="selected.tier==='SHORTLIST'?'text-violet-400':selected.tier==='REVIEW'?'text-orange-400':selected.tier==='REJECT'?'text-red-500':'text-zinc-500'" x-text="selected.tier||'Unscored'"></span>
+          </div>
+          <div>
+            <p class="text-zinc-600 text-xs mb-1">Applied for</p>
+            <span class="text-zinc-400 text-xs font-mono" x-text="selected.jobId||'—'"></span>
+          </div>
+        </div>
+        <div x-show="selected.score" class="w-full bg-zinc-800 rounded-full h-1">
+          <div class="h-1 rounded-full bar" :style="'width:'+(selected.score/5*100)+'%;background:'+(selected.score>=4?'#a78bfa':selected.score>=2.5?'#fb923c':'#f87171')"></div>
+        </div>
+        <div>
+          <p class="text-zinc-600 text-xs mb-2">Stage</p>
+          <select :value="selected.stage" @change="moveStage(selected,$event.target.value)"
+            class="bg-zinc-800 border border-zinc-700 text-zinc-300 text-sm rounded-md px-3 py-2 focus:outline-none focus:border-zinc-500 cursor-pointer w-full max-w-xs">
+            <option>Applied</option><option>Screening</option><option>Interview</option>
+            <option>Offer</option><option>Placed</option><option>Rejected</option>
+          </select>
+        </div>
+        <div x-show="selected.reasoning">
+          <p class="text-zinc-600 text-xs mb-2">Score reasoning</p>
+          <p class="text-zinc-400 text-sm leading-relaxed" x-text="selected.reasoning"></p>
+        </div>
+        <div class="border-t border-zinc-800/60"></div>
+        <div x-show="selected.cvText">
+          <p class="text-zinc-600 text-xs mb-2">CV / Application</p>
+          <pre class="text-zinc-500 text-xs leading-relaxed bg-zinc-950/50 rounded-lg p-4 overflow-auto max-h-96" x-text="selected.cvText"></pre>
+        </div>
+        <p x-show="!selected.cvText" class="text-zinc-700 text-xs">No CV text available</p>
+      </div>
+    </template>
+
+    <template x-if="panelType==='bd'&&selected">
+      <div class="p-5 space-y-5">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <p class="text-zinc-600 text-xs mb-1">Warmth</p>
+            <span class="text-sm font-medium" :class="selected.warmth==='Warm'?'text-orange-400':'text-zinc-500'" x-text="selected.warmth||'—'"></span>
+          </div>
+          <div>
+            <p class="text-zinc-600 text-xs mb-1">Status</p>
+            <span class="text-zinc-300 text-sm" x-text="selected.status||'—'"></span>
+          </div>
+        </div>
+        <div>
+          <p class="text-zinc-600 text-xs mb-2">Funding signal</p>
+          <p class="text-zinc-300 text-sm leading-relaxed" x-text="selected.signal||'—'"></p>
+        </div>
+        <div class="border-t border-zinc-800/60"></div>
+        <div>
+          <p class="text-zinc-600 text-xs mb-2">Suggested next step</p>
+          <p class="text-zinc-400 text-sm leading-relaxed" x-text="selected.action||'—'"></p>
+        </div>
+        <div x-show="selected.week">
+          <p class="text-zinc-600 text-xs mb-1">Week identified</p>
+          <span class="text-zinc-500 text-xs" x-text="selected.week"></span>
+        </div>
+      </div>
+    </template>
+
+  </div>
 </div>
-<p class="text-gray-400 text-xs mt-6">Static preview — open the live URL above for current data. Data shown here is a snapshot from setup/testing, not live.</p>
+
+<div x-show="toast.show" x-transition class="fixed bottom-4 right-4 z-50 bg-zinc-800 border border-zinc-700/80 text-zinc-300 text-xs px-4 py-2.5 rounded-lg shadow-2xl" x-text="toast.msg"></div>
+
+<script>
+const N8N = 'https://n8n.calmplant-7938ba96.switzerlandnorth.azurecontainerapps.io';
+
+const SAMPLE = [
+  {id:'1', name:'Klaus Müller',    email:'k.mueller@example.com', jobId:'JOB-SALES-CLINICAL',    score:4.65,tier:'SHORTLIST',stage:'Screening', reasoning:'Perfect match: 5yr medical device sales Deutschschweiz, native German, OR presence, 120% quota.', cvText:'Name: Klaus Müller\nLocation: Zürich, Switzerland\nLanguages: German (native), English (professional)\n\nExperience:\n- 5 years Medical Device Sales Rep, Straumann Group, Zürich (2019-2024)\n  Sold orthopedic implants to surgeons\n  120% of annual quota\n  Regular OR presence during procedures'},
+  {id:'2', name:'Markus Weber',    email:'m.weber@example.com',   jobId:'JOB-MARKETING-DIGITAL', score:4.55,tier:'SHORTLIST',stage:'Screening', reasoning:'Strong digital skills (CHF 5M budget), perfect location/language, but over-leveled — Head of role.', cvText:'Name: Markus Weber\nLocation: Zürich, Switzerland\nLanguages: German (native), English (fluent)\n\nExperience:\n- Head of Digital Marketing, Migros (2020-2024)\n  Managed CHF 5M digital ad budget\n  GA4, Meta, Google Ads expert'},
+  {id:'3', name:'Stefan Brunner',  email:'s.brunner@example.com', jobId:'JOB-SALES-CLINICAL',    score:4.25,tier:'SHORTLIST',stage:'Applied',   reasoning:'Medical device sales 4yr, some OR presence, quota 2/4yr. Solid but not top-tier.', cvText:'Name: Stefan Brunner\nLocation: Basel, Switzerland\n\nExperience:\n- Medical Device Sales, B. Braun (2020-2024)\n  4 years surgical device sales\n  Met quota 2 of 4 years'},
+  {id:'4', name:'Laura Meier',     email:'l.meier@example.com',   jobId:'JOB-MARKETING-DIGITAL', score:4.20,tier:'SHORTLIST',stage:'Applied',   reasoning:'Strong Google/Meta Ads (CHF 200k budget), DE/EN, Zürich. No medical beauty sector exp — flagged.', cvText:'Name: Laura Meier\nLocation: Zürich\n\nExperience:\n- Digital Marketing Manager, Zalando CH (2021-2024)\n  CHF 200k monthly paid media budget\n  Google Ads certified'},
+  {id:'5', name:'Elena Rossi',     email:'e.rossi@example.com',   jobId:'JOB-LEGAL-BANKTECH',    score:4.10,tier:'SHORTLIST',stage:'Applied',   reasoning:'6yr banking/tech legal in CH, strong domain fit. German B1 — soft gap, not disqualifier.', cvText:'Name: Elena Rossi\nLocation: Geneva, Switzerland\n\nExperience:\n- Legal Counsel, UBS Technology Division (2018-2024)\n  Banking and fintech regulatory work\n  German: B1 level'},
+  {id:'6', name:'Patrick Huber',   email:'p.huber@example.com',   jobId:'JOB-COREBANKING-LEITER',score:2.95,tier:'REVIEW',  stage:'Applied',   reasoning:'Core banking exp but no leadership or vendor management. Too junior for Leiter role.', cvText:'Name: Patrick Huber\nLocation: Bern\n\nExperience:\n- Core Banking Analyst, PostFinance (2021-2024)\n  Avaloq implementation support\n  2 years experience'},
+  {id:'7', name:'Anna Keller',     email:'a.keller@example.com',  jobId:'JOB-COREBANKING-LEITER',score:2.85,tier:'REVIEW',  stage:'Applied',   reasoning:'2yr Core Banking analyst, Avaloq. Right field, far too junior for 15-person leadership role.', cvText:'Name: Anna Keller\nLocation: Zürich\n\nExperience:\n- Core Banking Analyst, Credit Suisse (2022-2024)\n  Avaloq and Temenos experience\n  No management experience'},
+  {id:'8', name:'Carlos Fernández',email:'c.fernandez@example.com',jobId:'JOB-MARKETING-DIGITAL',score:2.85,tier:'REVIEW',  stage:'Applied',   reasoning:'3yr digital marketing, decent technical skills. No German, limited English, no Swiss market exp.', cvText:'Name: Carlos Fernández\nLocation: Madrid, Spain\nLanguages: Spanish (native), English (B2)\n\nExperience:\n- Digital Marketing Specialist, Telefónica (2021-2024)\n  Social media and SEM campaigns'},
+  {id:'9', name:'Marco Rossi',     email:'m.rossi@example.com',   jobId:'JOB-SALES-CLINICAL',    score:2.55,tier:'REVIEW',  stage:'Applied',   reasoning:'6yr Medtronic Italy, strong OR skills. Zero German — key gap for Deutschschweiz role.', cvText:'Name: Marco Rossi\nLocation: Milan, Italy\nLanguages: Italian (native), English (professional)\n\nExperience:\n- Clinical Sales Specialist, Medtronic Italy (2018-2024)\n  6 years surgical OR sales\n  No German language skills'},
+  {id:'10',name:'Sophie Dubois',   email:'s.dubois@example.com',  jobId:'JOB-PE-INVESTMENT',     score:1.85,tier:'REJECT',  stage:'Rejected',  reasoning:'Marketing/FMCG background, zero finance/investment exp. Wrong field entirely.', cvText:'Name: Sophie Dubois\nLocation: Lyon, France\n\nExperience:\n- Brand Manager, L\'Oréal (2019-2024)\n  FMCG marketing, zero finance background'},
+  {id:'11',name:'Sophie Bernard',  email:'s.bernard@example.com', jobId:'JOB-PE-INVESTMENT',     score:1.95,tier:'REJECT',  stage:'Rejected',  reasoning:'Excellent pediatric nurse, zero finance background. Applied to wrong listing.', cvText:'Name: Sophie Bernard\nLocation: Brussels\n\nExperience:\n- Pediatric Nurse, CHU Bruxelles (2018-2024)\n  Healthcare professional, no finance background'},
+  {id:'12',name:'Priya Sharma',    email:'p.sharma@example.com',  jobId:'JOB-LEGAL-BANKTECH',    score:1.85,tier:'REJECT',  stage:'Rejected',  reasoning:'Software engineer from Mumbai. No German, no legal background. Hard disqualified.', cvText:'Name: Priya Sharma\nLocation: Mumbai, India\n\nExperience:\n- Software Engineer, Infosys (2020-2024)\n  Java backend development\n  No legal or Swiss experience'},
+  {id:'13',name:'(Malformed CV)',  email:'',                       jobId:'JOB-SALES-CLINICAL',    score:1.80,tier:'REVIEW',  stage:'Applied',   reasoning:'Insufficient CV data — safe fallback, no crash, no false score.', cvText:'[Malformed or empty CV submitted]'}
+];
+
+const SAMPLE_JOBS = [
+  {id:'j1',title:'Sales & Clinical Rep',          jobId:'JOB-SALES-CLINICAL',     language:'DE',status:'Open',applyUrl:'#',webflowItemId:'yes'},
+  {id:'j2',title:'Leiter Core Banking',           jobId:'JOB-COREBANKING-LEITER', language:'DE',status:'Open',applyUrl:'#',webflowItemId:'yes'},
+  {id:'j3',title:'Rechtsanwalt (Banking & Tech)', jobId:'JOB-LEGAL-BANKTECH',     language:'DE',status:'Open',applyUrl:'#',webflowItemId:'yes'},
+  {id:'j4',title:'Digital Marketing Manager',     jobId:'JOB-MARKETING-DIGITAL',  language:'EN',status:'Open',applyUrl:'#',webflowItemId:'yes'},
+  {id:'j5',title:'PE Investment Professional',    jobId:'JOB-PE-INVESTMENT',      language:'EN',status:'Open',applyUrl:'#',webflowItemId:'yes'}
+];
+
+const SAMPLE_BD = [
+  {id:'b1',company:'Example AG',        signal:'Series B CHF 12M — hiring without in-house recruiter',  warmth:'Warm',action:'Connect via mutual LinkedIn contact',        status:'New'},
+  {id:'b2',company:'FinTech Basel GmbH',signal:'Seed funding announced, 3 open roles on LinkedIn',       warmth:'Cold',action:'Cold outreach — mention DACH fintech expertise',status:'New'},
+  {id:'b3',company:'MedDevice Zürich',  signal:'Series A, expanding surgical sales team',                warmth:'Warm',action:'Follow up — founder contact available',        status:'Contacted'}
+];
+
+function app() {
+  return {
+    tab: 'candidates',
+    candidates: [],
+    jobs: SAMPLE_JOBS,
+    bd: SAMPLE_BD,
+    search: '',
+    tierFilter: 'All',
+    jobFilter: 'All',
+    loading: false,
+    loadedAt: '—',
+    usingSample: false,
+    selected: null,
+    panelType: null,
+    toast: { show: false, msg: '' },
+    get stats() {
+      const c = this.candidates;
+      return { total: c.length, shortlist: c.filter(x=>x.tier==='SHORTLIST').length, review: c.filter(x=>x.tier==='REVIEW').length, rejected: c.filter(x=>x.tier==='REJECT').length };
+    },
+    get availableJobs() {
+      return [...new Set(this.candidates.map(c => c.jobId).filter(Boolean))].sort();
+    },
+    get filtered() {
+      let list = [...this.candidates].sort((a,b) => (b.score||0)-(a.score||0));
+      if (this.tierFilter !== 'All') list = list.filter(c => c.tier === this.tierFilter);
+      if (this.jobFilter !== 'All') list = list.filter(c => c.jobId === this.jobFilter);
+      const q = this.search.toLowerCase();
+      if (q) list = list.filter(c => (c.name||'').toLowerCase().includes(q) || (c.email||'').toLowerCase().includes(q));
+      return list;
+    },
+    async init() {
+      await this.loadCandidates();
+      setInterval(() => { if (!this.usingSample) this.loadCandidates(); }, 30000);
+    },
+    async loadCandidates() {
+      this.loading = true;
+      try {
+        const r = await fetch(N8N + '/webhook/dashboard/candidates', { signal: AbortSignal.timeout(8000) });
+        if (!r.ok) throw new Error();
+        const raw = await r.json();
+        this.candidates = raw.map(c => ({
+          id: c.id, name: c.property_name || c.name, email: c.property_email,
+          jobId: c.property_job_id, score: c.property_score, tier: c.property_tier,
+          stage: c.property_stage, reasoning: c.property_score_reasoning, cvText: c.property_cv_text
+        }));
+        this.loadedAt = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+        this.usingSample = false;
+      } catch(e) {
+        if (this.candidates.length === 0) { this.candidates = SAMPLE; this.usingSample = true; this.loadedAt = 'sample data'; }
+      }
+      this.loading = false;
+    },
+    openCandidate(c) { this.selected = c; this.panelType = 'candidate'; },
+    openBD(b) { this.selected = b; this.panelType = 'bd'; },
+    closePanel() { this.selected = null; this.panelType = null; },
+    async moveStage(c, stage) {
+      if (this.usingSample) { this.showToast('Open the live dashboard to save stage changes'); return; }
+      const prev = c.stage; c.stage = stage;
+      try {
+        const r = await fetch(N8N + '/webhook/dashboard/candidates/stage', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ id: c.id, stage })
+        });
+        if (!r.ok) throw new Error();
+        this.showToast((c.name||'Candidate') + ' → ' + stage);
+      } catch(e) { c.stage = prev; this.showToast('Update failed'); }
+    },
+    showToast(msg) { this.toast = {show:true,msg}; setTimeout(()=>this.toast.show=false,3000); }
+  };
+}
+</script>
 </body>
 </html>
